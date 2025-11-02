@@ -1,2 +1,88 @@
 # champion2vec
-Applied Deep Learning Project
+
+**Applied Deep Learning Project**
+
+This project adapts player2vec-style masked language modeling to League of Legends champion event timelines. Using the public GPTilt "lol-ultimate-events-challenger-10m" dataset, we tokenize full per-champion match logs (kills, items, wards, monsters, etc.) into long sequences and train a Longformer-based MLM to reconstruct masked events. We then extract hidden-state embeddings to produce champion representations, cluster them, and visualize emergent play styles (roles, positions, archetypes).
+
+## Dataset
+
+- **GPTilt — 10M Enriched Events from 10K LoL Challenger Matches**  
+  [https://huggingface.co/datasets/gptilt/lol-ultimate-events-challenger-10m](https://huggingface.co/datasets/gptilt/lol-ultimate-events-challenger-10m)
+
+## References
+
+- **Longformer** (original paper): [https://arxiv.org/abs/2004.05150](https://arxiv.org/abs/2004.05150)
+- **player2vec** (method inspiration): [https://arxiv.org/abs/2404.04234](https://arxiv.org/abs/2404.04234)
+
+## Setup Instructions
+
+### Prerequisites
+
+- Python 3.8 or higher
+- `pip` package manager
+
+### Virtual Environment Setup
+
+1. **Clone the repository**:
+   ```sh
+   git clone https://github.com/yourusername/champion2vec.git
+   cd champion2vec
+   ```
+
+2. **Create a virtual environment**:
+   ```sh
+   python -m venv .venv
+   ```
+
+3. **Activate the virtual environment**:
+   - On **macOS/Linux**:
+     ```sh
+     source .venv/bin/activate
+     ```
+   - On **Windows**:
+     ```sh
+     .venv\Scripts\activate
+     ```
+
+4. **Install dependencies**:
+   ```sh
+   pip install -r requirements.txt
+   ```
+
+5. **Launch Jupyter Notebook** (for exploratory analysis):
+   ```sh
+   jupyter notebook
+   ```
+   Then open [data_analysis.ipynb](data_analysis.ipynb) to explore the dataset.
+
+### Deactivating the Virtual Environment
+
+When you're done working, deactivate the virtual environment:
+```sh
+deactivate
+```
+
+## Project Structure
+
+```
+champion2vec/
+├── .gitignore
+├── README.md
+├── requirements.txt
+└── data_analysis.ipynb    # Exploratory data analysis notebook
+```
+
+## Usage
+
+Refer to [data_analysis.ipynb](data_analysis.ipynb) for initial data exploration. The notebook demonstrates how to:
+- Load the dataset in streaming mode
+- Inspect event types and column structure
+- Prepare data for tokenization and modeling
+
+## License
+
+TBD
+
+## Contributing
+
+Contributions are welcome! Please open an issue or submit a pull request.
