@@ -1,4 +1,7 @@
-# champion2vec
+# 🎯 Champion2Vec
+
+[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
+[![HuggingFace](https://img.shields.io/badge/🤗-Dataset-orange.svg)](https://huggingface.co/datasets/gptilt/lol-ultimate-events-challenger-10m)
 
 **Applied Deep Learning Project**
 
