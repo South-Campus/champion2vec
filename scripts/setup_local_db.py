@@ -4,7 +4,7 @@ from datasets import load_dataset
 import pyarrow as pa
 
 
-def init_db(name = None, split="train_region_americas", cols=None, rows=20000, batch_size=10000):
+def init_db(name = None, split="train_region_americas", cols=None, rows=20000, batch_size=5000):
     if name is not None:
         db_path = "data/" + name + ".duckdb"
     else:
@@ -60,6 +60,7 @@ def init_db(name = None, split="train_region_americas", cols=None, rows=20000, b
             print(f"Inserted {batch_len} - Total inserted: {inserted + batch_len}")
         inserted += batch_len
 
+    con.close()
     print(f"Finished loading events table with {inserted} rows.")
 
-    return con
+    return db_path
