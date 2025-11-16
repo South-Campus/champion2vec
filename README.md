@@ -7,6 +7,8 @@
 
 This project adapts player2vec-style masked language modeling to League of Legends champion event timelines. Using the public GPTilt "lol-ultimate-events-challenger-10m" dataset, we tokenize full per-champion match logs (kills, items, wards, monsters, etc.) into long sequences and train a Longformer-based MLM to reconstruct masked events. We then extract hidden-state embeddings to produce champion representations, cluster them, and visualize emergent play styles (roles, positions, archetypes).
 
+Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa85mmKEZgGZQwpRJv7SsM/edit?gid=0#gid=0)
+
 ## Dataset
 
 - **GPTilt — 10M Enriched Events from 10K LoL Challenger Matches**  
