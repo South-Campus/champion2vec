@@ -48,7 +48,7 @@ The ultimate dataset breaks out several player-state columns into **ten** per-pa
 
 ### Extra match/meta fields in **ultimate**
 
-* `gameStartTimestamp`, `gameVersion`, `platformId`
+* `gameStartTimestamp`, `gameVersion`, `platformId`, `matchId`
 
 ### Common event-level columns
 
