@@ -24,7 +24,7 @@ Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa
 ### Prerequisites
 
 - Python 3.8 or higher
-- `pip` package manager
+- `uv` package manager ([installation guide](https://github.com/astral-sh/uv))
 
 ### Virtual Environment Setup
 
@@ -34,31 +34,21 @@ Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa
    cd champion2vec
    ```
 
-2. **Create a virtual environment**:
+2. **Install dependencies using uv**:
    ```sh
-   python -m venv .venv
+   uv sync
    ```
 
 3. **Activate the virtual environment**:
-   - On **macOS/Linux**:
-     ```sh
-     source .venv/bin/activate
-     ```
-   - On **Windows**:
-     ```sh
-     .venv\Scripts\activate
-     ```
-
-4. **Install dependencies**:
    ```sh
-   pip install -r requirements.txt
+   source .venv/bin/activate
    ```
 
-5. **Launch Jupyter Notebook** (for exploratory analysis):
+4. **Launch Jupyter Notebook** (for exploratory analysis):
    ```sh
    jupyter notebook
    ```
-   Then open [data_analysis.ipynb](data_analysis.ipynb) to explore the dataset.
+   Then open [exploratory_data_analysis.ipynb.ipynb](exploratory_data_analysis.ipynb.ipynb) to explore the dataset.
 
 ### Deactivating the Virtual Environment
 
@@ -79,7 +69,7 @@ champion2vec/
 
 ## Usage
 
-Refer to [data_analysis.ipynb](data_analysis.ipynb) for initial data exploration. The notebook demonstrates how to:
+Refer to [exploratory_data_analysis.ipynb](exploratory_data_analysis.ipynb) for initial data exploration. The notebook demonstrates how to:
 - Load the dataset in streaming mode
 - Inspect event types and column structure
 - Prepare data for tokenization and modeling
