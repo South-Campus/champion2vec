@@ -58,7 +58,12 @@ def player_events_to_text(game_df, participant_id):
                 line += f"ITEM_{row['itemId']} "
                 if row['itemId'] in inventory:
                     inventory.remove(row['itemId'])
-            
+
+            # Elite Monster events
+            elif eventType == 'ELITE_MONSTER_KILL' or eventType == 'ELITE_MONSTER_ASSIST':
+                line += f"{row['monsterType']} "
+                line += eventPosition
+
             # Kills and Assists
             elif eventType == 'CHAMPION_KILL' or eventType == 'CHAMPION_ASSIST':
                 line += f"PID_{row['victimId']} "
@@ -137,6 +142,11 @@ def player_events_to_text_readable(game_df, participant_id):
                 if row['itemId'] in inventory:
                     inventory.remove(row['itemId'])
             
+            # Elite Monster events
+            elif eventType == 'ELITE_MONSTER_KILL' or eventType == 'ELITE_MONSTER_ASSIST':
+                line += f"{row['monsterType']} "
+                line += eventPosition
+
             # Kills and Assists
             elif eventType == 'CHAMPION_KILL' or eventType == 'CHAMPION_ASSIST':
                 line += f"PID_{row['victimId']} "
