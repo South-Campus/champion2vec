@@ -5,7 +5,10 @@ import os
 from tqdm import tqdm
 import requests
 
+PATCH = "15.6.1"
+
 CHAMPIONS_URL = "https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/champion.json"
+ITEM_URL = f"https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/item.json"
 
 def stream_to_duckdb(db_path, split="train_region_americas", cols = None, rows=1_000_000, batch_size=100_000):
 
@@ -15,7 +18,7 @@ def stream_to_duckdb(db_path, split="train_region_americas", cols = None, rows=1
         db_path = "data/" + split + "_" + str(len(cols) if cols is not None else "all") + "_" + str(rows) + ".duckdb"
     
     os.makedirs("data", exist_ok=True)
-
+    
     ds = load_dataset(
         "gptilt/lol-ultimate-events-challenger-10m",
         name="events",
@@ -23,6 +26,9 @@ def stream_to_duckdb(db_path, split="train_region_americas", cols = None, rows=1
         streaming=True
     )
 
+    if cols is not None:
+        ds = ds.select_columns(cols)
+        
     con = duckdb.connect(db_path)
     if con.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'events'").fetchone()[0] > 0:
         print("Warning: 'events' table already exists in the database. Operation aborted.")
@@ -65,26 +71,32 @@ def stream_to_duckdb(db_path, split="train_region_americas", cols = None, rows=1
     con.close()
     print(f"Finished loading events table with {inserted} rows.")
 
+data_items = requests.get(ITEM_URL).json()
+item_data = data_items["data"]  # dict of items
 
-def _load_champion_id_to_name() -> dict[int, str]:
-    """Fetch champion metadata once and build id → name mapping."""
-    resp = requests.get(CHAMPIONS_URL, timeout=10)
-    resp.raise_for_status()
-    data = resp.json()
+def item_id_to_name(item_id):
+    item_id = str(item_id)
+    if item_id in item_data:
+        return item_data[item_id]["name"]
+    return "UNKNOWN ITEM"
 
-    mapping: dict[int, str] = {}
-    for champ_key, champ_data in data["data"].items():
-        champ_id = int(champ_data["key"])   # numeric ID
-        champ_name = champ_data["name"]     # readable name
-        mapping[champ_id] = champ_name
+def item_name_to_id(item_name):
+    for id_, item in item_data.items():
+        if item["name"].lower() == item_name.lower():
+            return int(id_)
+    return -1
 
-    return mapping
+data_champions = requests.get(CHAMPIONS_URL).json()
+champion_data = data_champions["data"]  # dict of champions
 
+def champion_name_to_id(champion_name):
+    for champ_id, champ_name in champion_id_to_name.items():
+        if champ_name.lower() == champion_name.lower():
+            return champ_id
+    return -1
 
-# Loaded ONCE when utils.py is imported
-CHAMPION_ID_TO_NAME = _load_champion_id_to_name()
-
-
-def get_champion_name(champion_id: int) -> str | None:
-    """Return champion name given numeric ID (or None if missing)."""
-    return CHAMPION_ID_TO_NAME.get(champion_id)
+def champion_id_to_name(champion_id):
+    for champ_name, champ_info in champion_data.items():
+        if int(champ_info["key"]) == champion_id:
+            return champ_name
+    return "UNKNOWN CHAMPION"

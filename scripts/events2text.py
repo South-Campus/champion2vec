@@ -1,4 +1,5 @@
-import utils_murat as u_m
+import utils.utils as u
+from scripts.build_regions import position_to_region
 
 
 def player_events_to_text(game_df, participant_id):
@@ -12,14 +13,14 @@ def player_events_to_text(game_df, participant_id):
     level = 1
     last_item = None
     for _, row in game_df.iterrows():
-        eventPosition = f"position_x{row['positionX']}_y{row['positionY']}"
+        eventPosition = position_to_region(row['positionX'], row['positionY'])
         eventType = row['type']
 
         # STATE
         minute = row['timestamp'] // 60000
         if currentMinute != minute:
             currentMinute = minute
-            playerPosition = f"position_x{row['positionX_'+str(participant_id)]}_y{row['positionY_'+str(participant_id)]}"
+            playerPosition = position_to_region(row['positionX_'+str(participant_id)], row['positionY_'+str(participant_id)])
             creepsLane = row['minionsKilled_'+str(participant_id)]
             creepsJungle = row['jungleMinionsKilled_'+str(participant_id)]
             currentGold = row['currentGold_'+str(participant_id)]
@@ -86,7 +87,7 @@ def player_events_to_text(game_df, participant_id):
 
 def player_events_to_text_readable(game_df, participant_id):
     # takes timestamp sorted dataframe for a single game as input
-    header = f"GAMESTART PID_{participant_id} Champion {u_m.champion_id_to_name(game_df.iloc[0]['championId_'+str(participant_id)])} gameID {game_df.iloc[0]['matchId']}\n"
+    header = f"GAMESTART PID_{participant_id} Champion {u.champion_id_to_name(game_df.iloc[0]['championId_'+str(participant_id)])} gameID {game_df.iloc[0]['matchId']}\n"
     text = ""
     currentMinute = -1
     
@@ -95,19 +96,19 @@ def player_events_to_text_readable(game_df, participant_id):
     level = 1
     last_item = None
     for _, row in game_df.iterrows():
-        eventPosition = f"position_x{row['positionX']}_y{row['positionY']}"
+        eventPosition = position_to_region(row['positionX'], row['positionY'])
         eventType = row['type']
 
         # STATE
         minute = row['timestamp'] // 60000
         if currentMinute != minute:
             currentMinute = minute
-            playerPosition = f"position_x{row['positionX_'+str(participant_id)]}_y{row['positionY_'+str(participant_id)]}"
+            playerPosition = position_to_region(row['positionX_'+str(participant_id)], row['positionY_'+str(participant_id)])
             creepsLane = row['minionsKilled_'+str(participant_id)]
             creepsJungle = row['jungleMinionsKilled_'+str(participant_id)]
             currentGold = row['currentGold_'+str(participant_id)]
             text += f"MIN_{currentMinute}\n"
-            inventory_str = " ".join([f"{u_m.item_id_to_name(item)}" for item in inventory])
+            inventory_str = " ".join([f"{u.item_id_to_name(item)}" for item in inventory])
             text += f"STATE LEVEL_{level} {playerPosition} CREEPS_LANE_{creepsLane} CREEPS_JUNGLE_{creepsJungle} GOLD_{currentGold} INVENTORY {inventory_str}\n"
 
         # EVENTS
@@ -126,19 +127,19 @@ def player_events_to_text_readable(game_df, participant_id):
 
             # Inventory events
             elif eventType == 'ITEM_PURCHASED':
-                line += u_m.item_id_to_name(row['itemId']) + " "
+                line += u.item_id_to_name(row['itemId']) + " "
                 inventory.append(row['itemId'])
                 last_item = row['itemId']
             elif eventType == 'ITEM_SOLD':
-                line += u_m.item_id_to_name(row['itemId']) + " "
+                line += u.item_id_to_name(row['itemId']) + " "
                 if row['itemId'] in inventory:
                     inventory.remove(row['itemId'])
             elif eventType == 'ITEM_UNDO':
-                line += u_m.item_id_to_name(last_item) + " "
+                line += u.item_id_to_name(last_item) + " "
                 if last_item in inventory:
                     inventory.remove(last_item)
             elif eventType == 'ITEM_DESTROYED':
-                line += u_m.item_id_to_name(row['itemId']) + " "
+                line += u.item_id_to_name(row['itemId']) + " "
                 if row['itemId'] in inventory:
                     inventory.remove(row['itemId'])
             

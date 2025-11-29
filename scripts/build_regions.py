@@ -2,9 +2,10 @@ import numpy as np
 import pickle
 from pathlib import Path
 from functools import lru_cache
+import pandas as pd
 
 from utils.map_utils import RegionManager
-from mapping.regions_config import (
+from scripts.regions_config import (
     BASE_AND_LANES,
     MID_ADDITIONS,
     TOP_RIVER_BOX,
@@ -98,7 +99,7 @@ def build_region_manager(mapper) -> RegionManager:
 def save_region_manager() -> RegionManager:
     
     rg = build_region_manager(mapper)
-    with open('mapping/regions.pkl', "wb") as f:
+    with open('scripts/regions.pkl', "wb") as f:
         pickle.dump(rg, f)
     return rg
 
@@ -106,7 +107,7 @@ def save_region_manager() -> RegionManager:
 @lru_cache(maxsize=1)
 def get_region_manager() -> RegionManager:
         
-    with open('mapping/regions.pkl', "rb") as f:
+    with open('scripts/regions.pkl', "rb") as f:
         return pickle.load(f)
     # If file not there yet, build & save
     return save_region_manager(REGIONS_PKL_PATH)
@@ -115,8 +116,8 @@ def get_region_manager() -> RegionManager:
 def position_to_region(position_x: float, position_y: float) -> str | None:
     
     # Handle missing values
-    if position_x is None or position_y is None:
-        return None
+    if pd.isna(position_x) or pd.isna(position_y):
+        return np.nan 
 
     x_arr = np.array([position_x], dtype=float)
     y_arr = np.array([position_y], dtype=float)
@@ -135,7 +136,7 @@ def position_to_region(position_x: float, position_y: float) -> str | None:
 def main() -> None:
     
     save_region_manager()
-    print(f"RegionManager saved to 'mapping/regions.pkl'")
+    print(f"RegionManager saved to 'scripts/regions.pkl'")
 
 
 if __name__ == "__main__":
