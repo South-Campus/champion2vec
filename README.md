@@ -67,6 +67,13 @@ champion2vec/
 └── data_analysis.ipynb    # Exploratory data analysis notebook
 ```
 
+## Mapping
+
+How to create regions and use the saved location mapping to understand user locations?
+
+`uv run -m mapping.build_regions`
+it saves the regions as regions.pkl
+
 ## Usage
 
 Refer to [exploratory_data_analysis.ipynb](exploratory_data_analysis.ipynb) for initial data exploration. The notebook demonstrates how to:
