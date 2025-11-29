@@ -105,7 +105,7 @@ if __name__ == "__main__":
     rg = build_region_manager(mapper)
 
     # Save RegionManager to disk so other scripts can reuse it
-    with open("regions.pkl", "wb") as f:
+    with open("mapping/regions.pkl", "wb") as f:
         pickle.dump(rg, f)
 
     print("RegionManager saved to regions.pkl")
