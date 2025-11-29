@@ -1,6 +1,9 @@
+import numpy as np
 import pickle
-from utils.map_utils import RegionManager       
-from utils.map_utils import GridMapper          
+from pathlib import Path
+from functools import lru_cache
+
+from utils.map_utils import RegionManager
 from mapping.regions_config import (
     BASE_AND_LANES,
     MID_ADDITIONS,
@@ -8,10 +11,12 @@ from mapping.regions_config import (
     BOT_RIVER_BOX,
     RIVER_BAND_WIDTH,
     MID_BAND_WIDTH,
+    mapper,  # GridMapper instance
 )
 
 
 def build_region_manager(mapper) -> RegionManager:
+    """Build a fully-populated RegionManager for this mapper."""
     rg = RegionManager()
 
     # 1) Base/top/bot rectangles from config
@@ -90,22 +95,48 @@ def build_region_manager(mapper) -> RegionManager:
 
     return rg
 
+def save_region_manager() -> RegionManager:
+    
+    rg = build_region_manager(mapper)
+    with open('mapping/regions.pkl', "wb") as f:
+        pickle.dump(rg, f)
+    return rg
+
+
+@lru_cache(maxsize=1)
+def get_region_manager() -> RegionManager:
+        
+    with open('mapping/regions.pkl', "rb") as f:
+        return pickle.load(f)
+    # If file not there yet, build & save
+    return save_region_manager(REGIONS_PKL_PATH)
+
+
+def position_to_region(position_x: float, position_y: float) -> str | None:
+    
+    # Handle missing values
+    if position_x is None or position_y is None:
+        return None
+
+    x_arr = np.array([position_x], dtype=float)
+    y_arr = np.array([position_y], dtype=float)
+
+    if np.isnan(x_arr[0]) or np.isnan(y_arr[0]):
+        return None
+
+    gx_arr, gy_arr = mapper.xy_to_cell(x_arr, y_arr)
+    gx = int(gx_arr[0])
+    gy = int(gy_arr[0])
+
+    rg = get_region_manager()
+    return rg.cell_to_region_name(gx, gy)
+
+
+def main() -> None:
+    
+    save_region_manager()
+    print(f"RegionManager saved to 'mapping/regions.pkl'")
+
 
 if __name__ == "__main__":
-    # Example: build mapper here (or import an existing one)
-    mapper = GridMapper(
-        x_min=0,
-        x_max=15000,
-        y_min=0,
-        y_max=15000,
-        n_cols=30,
-        n_rows=30,
-    )
-
-    rg = build_region_manager(mapper)
-
-    # Save RegionManager to disk so other scripts can reuse it
-    with open("mapping/regions.pkl", "wb") as f:
-        pickle.dump(rg, f)
-
-    print("RegionManager saved to regions.pkl")
+    main()
