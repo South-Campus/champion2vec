@@ -1,5 +1,5 @@
-import utils.utils as u
-from scripts.build_regions import position_to_region
+from champion2vec.utils import champion_id_to_name, item_id_to_name
+from champion2vec.map_utils import position_to_region
 
 
 def player_events_to_text(game_df, participant_id):
@@ -87,7 +87,7 @@ def player_events_to_text(game_df, participant_id):
 
 def player_events_to_text_readable(game_df, participant_id):
     # takes timestamp sorted dataframe for a single game as input
-    header = f"GAMESTART PID_{participant_id} Champion {u.champion_id_to_name(game_df.iloc[0]['championId_'+str(participant_id)])} gameID {game_df.iloc[0]['matchId']}\n"
+    header = f"GAMESTART PID_{participant_id} Champion {champion_id_to_name(game_df.iloc[0]['championId_'+str(participant_id)])} gameID {game_df.iloc[0]['matchId']}\n"
     text = ""
     currentMinute = -1
     
@@ -108,7 +108,7 @@ def player_events_to_text_readable(game_df, participant_id):
             creepsJungle = row['jungleMinionsKilled_'+str(participant_id)]
             currentGold = row['currentGold_'+str(participant_id)]
             text += f"MIN_{currentMinute}\n"
-            inventory_str = " ".join([f"{u.item_id_to_name(item)}" for item in inventory])
+            inventory_str = " ".join([f"{item_id_to_name(item)}" for item in inventory])
             text += f"STATE LEVEL_{level} {playerPosition} CREEPS_LANE_{creepsLane} CREEPS_JUNGLE_{creepsJungle} GOLD_{currentGold} INVENTORY {inventory_str}\n"
 
         # EVENTS
@@ -127,19 +127,19 @@ def player_events_to_text_readable(game_df, participant_id):
 
             # Inventory events
             elif eventType == 'ITEM_PURCHASED':
-                line += u.item_id_to_name(row['itemId']) + " "
+                line += item_id_to_name(row['itemId']) + " "
                 inventory.append(row['itemId'])
                 last_item = row['itemId']
             elif eventType == 'ITEM_SOLD':
-                line += u.item_id_to_name(row['itemId']) + " "
+                line += item_id_to_name(row['itemId']) + " "
                 if row['itemId'] in inventory:
                     inventory.remove(row['itemId'])
             elif eventType == 'ITEM_UNDO':
-                line += u.item_id_to_name(last_item) + " "
+                line += item_id_to_name(last_item) + " "
                 if last_item in inventory:
                     inventory.remove(last_item)
             elif eventType == 'ITEM_DESTROYED':
-                line += u.item_id_to_name(row['itemId']) + " "
+                line += item_id_to_name(row['itemId']) + " "
                 if row['itemId'] in inventory:
                     inventory.remove(row['itemId'])
             

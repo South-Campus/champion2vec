@@ -15,8 +15,15 @@ dependencies = [
     "ipykernel",
     "requests",
     "tqdm",
-    "dotenv"
+    "python-dotenv"
 ]
 
-[tool.uv.scripts]
-events2text = "python scripts/events2text.py"
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["champion2vec"]
+
+[tool.setuptools.package-dir]
+"" = "src"

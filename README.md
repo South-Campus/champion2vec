@@ -19,6 +19,33 @@ Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa
 - **Longformer** (original paper): [https://arxiv.org/abs/2004.05150](https://arxiv.org/abs/2004.05150)
 - **player2vec** (method inspiration): [https://arxiv.org/abs/2404.04234](https://arxiv.org/abs/2404.04234)
 
+## Project Structure
+
+```
+champion2vec/
+├── configs/                    # Configuration files
+│   ├── __init__.py
+│   ├── constants.py           # API URLs, paths
+│   └── regions_config.py      # Map region definitions
+├── src/champion2vec/          # Main package
+│   ├── __init__.py
+│   ├── utils/
+│   │   ├── __init__.py
+│   │   ├── utils.py           # DB connections, utility functions
+│   │   ├── map_utils.py       # GridMapper, RegionManager
+│   │   └── region_utils.py    # position_to_region function
+│   ├── scripts/
+│   │   └── build_regions.py   # Script to build region model
+│   └── events2text.py         # Event to text conversion helpers
+├── notebooks/
+│   ├── exploratory_data_analysis.ipynb
+│   ├── riot_api.ipynb
+│   └── events2text.ipynb
+├── artifacts/                  # Generated model artifacts
+│   └── regions.pkl            # Saved region model
+├── data/                       # Data files
+└── pyproject.toml
+```
 ## Setup Instructions
 
 ### Prerequisites
@@ -30,7 +57,7 @@ Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa
 
 1. **Clone the repository**:
    ```sh
-   git clone https://github.com/yourusername/champion2vec.git
+   git clone https://github.com/South-Campus/champion2vec.git
    cd champion2vec
    ```
 
@@ -44,12 +71,6 @@ Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa
    source .venv/bin/activate
    ```
 
-4. **Launch Jupyter Notebook** (for exploratory analysis):
-   ```sh
-   jupyter notebook
-   ```
-   Then open [exploratory_data_analysis.ipynb.ipynb](exploratory_data_analysis.ipynb.ipynb) to explore the dataset.
-
 ### Deactivating the Virtual Environment
 
 When you're done working, deactivate the virtual environment:
@@ -57,34 +78,52 @@ When you're done working, deactivate the virtual environment:
 deactivate
 ```
 
-## Project Structure
+## Project Workflow
 
+### 1. Exploratory Data Analysis
+
+Start with the `notebooks/exploratory_data_analysis.ipynb` notebook to understand the dataset structure.
+
+This notebook uses utilities from `src/champion2vec`:
+- **`champion2vec.utils`** - Database connections, utility functions
+- **`champion2vec.utils.map_utils`** - Mapping classes for spatial analysis
+
+### 2. Build Region Model
+
+To create the mapping algorithm and save its configuration, run the build script:
+
+```bash
+python -m champion2vec.scripts.build_regions
 ```
-champion2vec/
-├── .gitignore
-├── README.md
-├── requirements.txt
-└── data_analysis.ipynb    # Exploratory data analysis notebook
-```
 
-## Mapping
+This script:
+- Saves the region model to `artifacts/regions.pkl`
+- The region logic can be customized by modifying `configs/regions_config.py`
 
-How to create regions and use the saved location mapping to understand user locations?
+### 3. Riot API Integration
 
-`uv run -m mapping.build_regions`
-it saves the regions as regions.pkl
+The `notebooks/riot_api.ipynb` notebook demonstrates how to interact with the Riot Games API for fetching additional match data and player information.
 
-## Usage
+### 4. Events to Text Conversion
 
-Refer to [exploratory_data_analysis.ipynb](exploratory_data_analysis.ipynb) for initial data exploration. The notebook demonstrates how to:
-- Load the dataset in streaming mode
-- Inspect event types and column structure
-- Prepare data for tokenization and modeling
+The `notebooks/events2text.ipynb` notebook shows how to convert raw event data into text sequences for embedding models.
 
-## License
+Helper functions for this conversion are stored in `src/champion2vec/events2text.py`.
 
-TBD
+## Configuration
 
-## Contributing
+### Region Configuration (`configs/regions_config.py`)
 
-Contributions are welcome! Please open an issue or submit a pull request.
+Customize map regions by modifying:
+- `BASE_AND_LANES` - Base areas and lane definitions
+- `MID_ADDITIONS` - Additional mid lane cells
+- `TOP_RIVER_BOX` / `BOT_RIVER_BOX` - River area boundaries
+- `RIVER_BAND_WIDTH` / `MID_BAND_WIDTH` - Band widths for region assignment
+
+### Constants (`configs/constants.py`)
+
+- `CHAMPIONS_URL` - League of Legends Data Dragon API for champion data
+- `ITEM_URL` - League of Legends Data Dragon API for item data
+- `ARTIFACTS_DIR` - Path to artifacts directory
+- `REGIONS_PKL_PATH` - Path to saved region model
+
