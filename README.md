@@ -28,15 +28,11 @@ champion2vec/
 │   ├── constants.py           # API URLs, paths
 │   └── regions_config.py      # Map region definitions
 ├── src/champion2vec/          # Main package
-│   ├── __init__.py
-│   ├── utils/
-│   │   ├── __init__.py
-│   │   ├── utils.py           # DB connections, utility functions
-│   │   ├── map_utils.py       # GridMapper, RegionManager
-│   │   └── region_utils.py    # position_to_region function
-│   ├── scripts/
-│   │   └── build_regions.py   # Script to build region model
+│   ├── utils.py               # DB connections, utility functions
+│   ├── map_utils.py           # GridMapper, RegionManager
 │   └── events2text.py         # Event to text conversion helpers
+├── pipelines/
+│   └── build_regions.py       # Script to build region model
 ├── notebooks/
 │   ├── exploratory_data_analysis.ipynb
 │   ├── riot_api.ipynb
@@ -86,14 +82,14 @@ Start with the `notebooks/exploratory_data_analysis.ipynb` notebook to understan
 
 This notebook uses utilities from `src/champion2vec`:
 - **`champion2vec.utils`** - Database connections, utility functions
-- **`champion2vec.utils.map_utils`** - Mapping classes for spatial analysis
+- **`champion2vec.map_utils`** - Mapping classes for spatial analysis
 
 ### 2. Build Region Model
 
 To create the mapping algorithm and save its configuration, run the build script:
 
 ```bash
-python -m champion2vec.scripts.build_regions
+uv run -m ./pipelines/build_regions.py  
 ```
 
 This script:
