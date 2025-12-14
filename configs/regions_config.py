@@ -1,6 +1,3 @@
-# regions_config.py
-from utils.map_utils import GridMapper
-
 # Rectangles defined as (x_min, x_max, y_min, y_max)
 BASE_AND_LANES = {
     "Blue_Base": (0, 9, 0, 9),
@@ -38,7 +35,7 @@ BOT_RIVER_BOX = {
 RIVER_BAND_WIDTH = 2
 MID_BAND_WIDTH = 2
 
-mapper = GridMapper(
+MAPPER_CONFIG = dict(
         x_min=0,
         x_max=15000,
         y_min=0,

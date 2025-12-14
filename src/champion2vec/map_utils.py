@@ -1,11 +1,16 @@
 import numpy as np
+import pandas as pd
 from collections import defaultdict
 from collections.abc import Iterable
 from typing import Tuple
 
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
+import pickle
+from functools import lru_cache
 
+from configs.constants import REGIONS_PKL_PATH
+from configs.regions_config import MAPPER_CONFIG
 
 class GridMapper:
     def __init__(self, x_min, x_max, y_min, y_max,
@@ -238,3 +243,33 @@ class RegionManager:
 
         return fig, ax
 
+
+@lru_cache(maxsize=1)
+def get_region_manager():
+    """Load the RegionManager from artifacts/regions.pkl."""
+    if not REGIONS_PKL_PATH.exists():
+        raise FileNotFoundError(
+            f"Region model not found at {REGIONS_PKL_PATH}. "
+            "Run 'python -m champion2vec.scripts.build_regions' first."
+        )
+    with open(REGIONS_PKL_PATH, "rb") as f:
+        return pickle.load(f)
+
+
+def position_to_region(position_x: float, position_y: float) -> str | None:
+    """Convert x,y coordinates to region name."""
+    if pd.isna(position_x) or pd.isna(position_y):
+        return np.nan
+
+    x_arr = np.array([position_x], dtype=float)
+    y_arr = np.array([position_y], dtype=float)
+
+    if np.isnan(x_arr[0]) or np.isnan(y_arr[0]):
+        return None
+
+    mapper = GridMapper(**MAPPER_CONFIG)
+    gx_arr, gy_arr = mapper.xy_to_cell(x_arr, y_arr)
+    gx, gy = int(gx_arr[0]), int(gy_arr[0])
+
+    rg = get_region_manager()
+    return rg.cell_to_region_name(gx, gy)

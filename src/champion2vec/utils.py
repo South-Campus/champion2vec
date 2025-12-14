@@ -4,7 +4,7 @@ import pyarrow as pa
 import os
 from tqdm import tqdm
 import requests
-
+from configs.constants import ITEM_URL, CHAMPIONS_URL
 
 def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_000_000, batch_size=100_000):
 
@@ -29,7 +29,7 @@ def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_00
     if con.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'events'").fetchone()[0] > 0:
         print("Warning: 'events' table already exists in the database. Operation aborted.")
         con.close()
-        return
+        return db_path
 
     batch = []
     inserted = 0
@@ -67,11 +67,6 @@ def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_00
     con.close()
     print(f"Finished loading events table with {inserted} rows.")
     return db_path
-
-
-# League of Legends Data 
-CHAMPIONS_URL = "https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/champion.json"
-ITEM_URL = f"https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/item.json"
 
 data_items = requests.get(ITEM_URL).json()
 item_data = data_items["data"]  # dict of items
