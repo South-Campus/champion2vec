@@ -9,8 +9,8 @@ import matplotlib.patches as patches
 import pickle
 from functools import lru_cache
 
-from configs.constants import REGIONS_PKL_PATH
-from configs.regions_config import MAPPER_CONFIG
+from champion2vec.regions_constants import REGIONS_PKL_PATH
+from champion2vec.regions_constants import MAPPER_CONFIG
 
 class GridMapper:
     def __init__(self, x_min, x_max, y_min, y_max,
