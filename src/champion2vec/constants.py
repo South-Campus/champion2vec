@@ -10,7 +10,13 @@ ARTIFACTS_DIR.mkdir(exist_ok=True)
 DATA_DIR = PROJECT_ROOT / "data"
 DATA_DIR.mkdir(exist_ok=True)
 
+DATASET_NAME = "gptilt/lol-ultimate-events-challenger-10m"
+
+
 REGIONS_PKL_PATH = ARTIFACTS_DIR / "regions.pkl"
+
+
+
 
 
 # League of Legends Data 

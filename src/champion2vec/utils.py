@@ -6,6 +6,8 @@ from tqdm import tqdm
 import requests
 import champion2vec.constants as consts
 
+
+# used in notebooks for fast loading dataset with different columns
 def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_000_000, batch_size=100_000):
 
     if name is not None:
