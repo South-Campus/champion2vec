@@ -4,36 +4,80 @@ from tqdm import tqdm
 import pyarrow as pa
 from champion2vec.constants import DATA_DIR, DATASET_NAME
 
+# -------------------------------------------------
+# Constants
+# -------------------------------------------------
+
 DB_PATH = DATA_DIR / "events.duckdb"
 TABLE_NAME = "events"
 BATCH_SIZE = 10_000
+PROGRESS_TABLE = "ingestion_progress"
 
-# init another db with required cols
+# -------------------------------------------------
+# Column selection
+# -------------------------------------------------
+
 positions = ["positionX_"+str(i) for i in range(1,11)] + ["positionY_"+str(i) for i in range(1,11)]
 minion_killed = ["minionsKilled_"+str(i) for i in range(1,11)] + ["jungleMinionsKilled_"+str(i) for i in range(1,11)]
 
 championIds = ["championId_"+str(i) for i in range(1,11)]
 currentGolds = ["currentGold_"+str(i) for i in range(1,11)]
 
-COLS = (['matchId', 'timestamp', 'eventId', 'type', 'monsterType', 'itemId', 'participantId', 'victimId', 'positionX', 'positionY', 'wardType', 'level'] 
-        + positions + minion_killed + championIds + currentGolds)
+TEXT_COLS = ["matchId", "type", "monsterType", "wardType"]
 
+INT_COLS = ["timestamp", "eventId", "itemId", "participantId", "victimId", "level", "positionX", "positionY"] + positions + minion_killed + championIds + currentGolds
 
-# -------------------------------------------------
-# Helpers
-# -------------------------------------------------
+COLS = TEXT_COLS + INT_COLS
 
-def table_exists(con, table_name: str) -> bool:
-    return (
-        con.execute(
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = ?",
-            [table_name],
-        ).fetchone()[0]
-        > 0
+def duckdb_type(col: str) -> str:
+    if col in TEXT_COLS:
+        return "TEXT"
+    return "INTEGER"
+
+columns_sql = ",\n    ".join(
+        f"{col} {duckdb_type(col)}" for col in COLS
     )
 
+# -------------------------------------------------
+# Table management
+# -------------------------------------------------
+def ensure_events_table(con: duckdb.DuckDBPyConnection):
+    con.execute(f"""
+    CREATE TABLE IF NOT EXISTS {TABLE_NAME} (
+        {columns_sql},
+        PRIMARY KEY (matchId, eventId)
+    )
+    """)
+
+    # progress table
+    con.execute(f"""
+    CREATE TABLE IF NOT EXISTS {PROGRESS_TABLE} (
+        split TEXT PRIMARY KEY
+    )
+    """)
+
+def split_already_done(con, split_name: str) -> bool:
+    return con.execute(
+        f"SELECT 1 FROM {PROGRESS_TABLE} WHERE split = ?",
+        [split_name],
+    ).fetchone() is not None
+
+
+def mark_split_done(con, split_name: str):
+    con.execute(
+        f"INSERT OR IGNORE INTO {PROGRESS_TABLE} VALUES (?)",
+        [split_name],
+    )
+
+# -------------------------------------------------
+# Ingestion
+# -------------------------------------------------
 
 def ingest_split(con, split_name: str):
+    if split_already_done(con, split_name):
+        print(f"Skipping {split_name} (already ingested)")
+        return
+
     print(f"\n=== Ingesting split: {split_name} ===")
 
     ds = load_dataset(
@@ -45,20 +89,17 @@ def ingest_split(con, split_name: str):
 
     batch = []
     inserted = 0
-    exists = table_exists(con, TABLE_NAME)
 
-    for row in tqdm(ds, desc=f"Streaming {split_name}"):
+    for row in tqdm(ds, desc=f"Streaming {split_name}", mininterval=5.0):
         batch.append(row)
 
         if len(batch) >= BATCH_SIZE:
             table = pa.Table.from_pylist(batch)
             con.register("batch_table", table)
 
-            if not exists:
-                con.execute(f"CREATE TABLE {TABLE_NAME} AS SELECT * FROM batch_table")
-                exists = True
-            else:
-                con.execute(f"INSERT INTO {TABLE_NAME} SELECT * FROM batch_table")
+            con.execute(
+                f"INSERT OR IGNORE INTO {TABLE_NAME} SELECT * FROM batch_table"
+            )
 
             inserted += len(batch)
             batch.clear()
@@ -68,14 +109,14 @@ def ingest_split(con, split_name: str):
         table = pa.Table.from_pylist(batch)
         con.register("batch_table", table)
 
-        if not exists:
-            con.execute(f"CREATE TABLE {TABLE_NAME} AS SELECT * FROM batch_table")
-        else:
-            con.execute(f"INSERT INTO {TABLE_NAME} SELECT * FROM batch_table")
+        con.execute(
+                f"INSERT OR IGNORE INTO {TABLE_NAME} SELECT * FROM batch_table"
+            )
 
         inserted += len(batch)
 
-    print(f"Inserted {inserted} rows from split {split_name}.")
+    mark_split_done(con, split_name)
+    print(f"Finished split {split_name}: inserted {inserted} rows.")
 
 
 # -------------------------------------------------
@@ -83,17 +124,15 @@ def ingest_split(con, split_name: str):
 # -------------------------------------------------
 
 def main():
-    if DB_PATH.exists():
-        raise RuntimeError(
-            "events.duckdb already exists. Delete it to re-run download_events.py"
-        )
-
     print("Discovering dataset splits...")
     meta = load_dataset(DATASET_NAME, split=None)
     splits = list(meta.keys())
     print(f"Found splits: {splits}")
 
     con = duckdb.connect(DB_PATH)
+
+    # create table once (safe to re-run)
+    ensure_events_table(con)
 
     for split in splits:
         ingest_split(con, split)

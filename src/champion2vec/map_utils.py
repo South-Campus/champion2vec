@@ -259,13 +259,13 @@ def get_region_manager():
 def position_to_region(position_x: float, position_y: float) -> str | None:
     """Convert x,y coordinates to region name."""
     if pd.isna(position_x) or pd.isna(position_y):
-        return np.nan
+        return "NaN"
 
     x_arr = np.array([position_x], dtype=float)
     y_arr = np.array([position_y], dtype=float)
 
     if np.isnan(x_arr[0]) or np.isnan(y_arr[0]):
-        return None
+        return "NaN"
 
     mapper = GridMapper(**MAPPER_CONFIG)
     gx_arr, gy_arr = mapper.xy_to_cell(x_arr, y_arr)

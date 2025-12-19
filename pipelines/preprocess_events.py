@@ -1,0 +1,141 @@
+import random
+import duckdb
+from tqdm import tqdm
+
+import champion2vec.constants as const
+import champion2vec.events2text as e2t
+
+
+DB_PATH = const.DATA_DIR / "events.duckdb"
+PROCESSED_EVENTS_DIR = const.ARTIFACTS_DIR / "processed_events.duckdb"
+
+GRAMMAR_VERSION = "v0_full_state_inventory"
+
+N_MATCHES = 100          # number of matches to process
+RANDOM_SAMPLE = True    # deterministic vs random sampling
+RANDOM_SEED = 42
+
+
+EVENT_TYPES = (
+    'CHAMPION_KILL',
+    'CHAMPION_ASSIST',
+    'ITEM_PURCHASED',
+    'ITEM_UNDO',
+    'ITEM_SOLD',
+    'ITEM_DESTROYED',
+    'LEVEL_UP',
+    'WARD_PLACED',
+    'WARD_KILL',
+    'ELITE_MONSTER_KILL',
+    'ELITE_MONSTER_ASSIST',
+    'TURRET_PLATE_DESTROYED',
+    'BUILDING_KILL',
+    'BUILDING_ASSIST'
+)
+
+def main():
+    print("Connecting to DuckDB...")
+    con_events = duckdb.connect(str(DB_PATH))
+    con_processed = duckdb.connect(str(PROCESSED_EVENTS_DIR))
+    # -------------------------------------------------
+    # Ensure output table exists
+    # -------------------------------------------------
+
+    con_processed.execute("""
+        CREATE TABLE IF NOT EXISTS player_text (
+            match_id TEXT,
+            participant_id INTEGER,
+            grammar_version TEXT,
+            header TEXT,
+            text TEXT
+        )
+    """)
+
+    # -------------------------------------------------
+    # Fetch all match IDs
+    # -------------------------------------------------
+
+    print("Fetching match IDs...")
+    match_ids = con_events.execute("""
+        SELECT DISTINCT matchId
+        FROM events
+        ORDER BY matchId
+    """).df()["matchId"].tolist()
+
+    print(f"Found {len(match_ids)} matches.")
+
+    # -------------------------------------------------
+    # Sample matches
+    # -------------------------------------------------
+
+    if RANDOM_SAMPLE:
+        random.seed(RANDOM_SEED)
+        selected_match_ids = random.sample(match_ids, N_MATCHES)
+    else:
+        selected_match_ids = match_ids[:N_MATCHES]
+
+    print(f"Processing {len(selected_match_ids)} matches...")
+
+    # -------------------------------------------------
+    # Optional: clean previous runs of same grammar
+    # -------------------------------------------------
+
+    con_processed.execute(
+        "DELETE FROM player_text WHERE grammar_version = ?",
+        [GRAMMAR_VERSION]
+    )
+
+    # -------------------------------------------------
+    # Process matches
+    # -------------------------------------------------
+
+    for match_id in tqdm(selected_match_ids, desc="Matches"):
+        game = con_events.execute(f"""
+            SELECT *
+            FROM events
+            WHERE matchId = ?
+              AND type IN {EVENT_TYPES}
+              AND participantId IS NOT NULL 
+              AND participantId != 0
+            ORDER BY timestamp ASC
+        """, [match_id]).df()
+
+        if game.empty:
+            continue
+
+        participants = game["participantId"].unique()
+        
+        rows = []
+        
+        for pid in participants:
+            try:
+                header, text = e2t.player_events_to_text(game, pid)
+            except Exception as e:
+                print(f"[WARN] Failed match {match_id}, pid {pid}: {e}")
+                continue
+
+            rows.append((
+                match_id,
+                int(pid),
+                GRAMMAR_VERSION,
+                header,
+                text
+            ))
+
+        if rows:
+            con_processed.executemany(
+                """
+                INSERT INTO player_text
+                (match_id, participant_id, grammar_version, header, text)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                rows
+            )
+    
+    con_events.close()
+    con_processed.close()
+    print("Done.")
+
+
+if __name__ == "__main__":
+    main()

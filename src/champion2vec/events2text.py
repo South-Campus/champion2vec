@@ -4,7 +4,10 @@ from champion2vec.map_utils import position_to_region
 
 def player_events_to_text(game_df, participant_id, readable=False):
     # takes timestamp sorted dataframe for a single game as input
-    header = f"GAMESTART PID_{participant_id} championID_{champion_id_to_name(game_df.iloc[0]['championId_'+str(participant_id)])} gameID {game_df.iloc[0]['matchId']}\n"
+    if readable:
+        header = f"GAMESTART PID_{participant_id} championID_{champion_id_to_name(game_df.iloc[0]['championId_'+str(participant_id)])} gameID {game_df.iloc[0]['matchId']}\n"
+    else :
+        header = f"GAMESTART PID_{participant_id} championID_{game_df.iloc[0]['championId_'+str(participant_id)]} gameID {game_df.iloc[0]['matchId']}\n"
     text = ""
     currentTime = None
     currentMinute = -1
@@ -53,22 +56,25 @@ def player_events_to_text(game_df, participant_id, readable=False):
             # Inventory events
             elif eventType == 'ITEM_PURCHASED' or eventType == 'ITEM_SOLD' or eventType == 'ITEM_DESTROYED':
                 itemId = row['itemId']
+                
+                if readable:
+                    line += f"ITEM_{item_id_to_name(itemId)} "
+                else:
+                    line += f"ITEM_{itemId} " 
+
                 if currentTime != last_inventoy_action_time:
                     # save inventory state
                     inventory_history.append(inventory.copy())
                     last_inventoy_action_time = currentTime
 
                 if eventType == 'ITEM_PURCHASED':
-                    line += f"ITEM_{item_id_to_name(itemId)} "
                     inventory.append(itemId)
 
                 elif eventType == 'ITEM_SOLD':
-                    line += f"ITEM_{item_id_to_name(itemId)} "
                     if itemId in inventory:
                         inventory.remove(itemId)
 
                 elif eventType == 'ITEM_DESTROYED':
-                    line += f"ITEM_{item_id_to_name(itemId)} "
                     if itemId in inventory:
                         inventory.remove(itemId)
 
