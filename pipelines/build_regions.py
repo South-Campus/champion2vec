@@ -1,7 +1,7 @@
 """Script to build and save the RegionManager to artifacts/regions.pkl."""
 import pickle
 
-from champion2vec.regions_constants import ARTIFACTS_DIR, REGIONS_PKL_PATH
+from champion2vec.constants import ARTIFACTS_DIR, REGIONS_PKL_PATH
 from champion2vec.regions_constants import (
     BASE_AND_LANES,
     MID_ADDITIONS,

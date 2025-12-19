@@ -1,9 +1,5 @@
 from pathlib import Path
 
-# Paths (relative to project root)
-ARTIFACTS_DIR = Path("artifacts")
-REGIONS_PKL_PATH = ARTIFACTS_DIR / "regions.pkl"
-
 # Rectangles defined as (x_min, x_max, y_min, y_max)
 BASE_AND_LANES = {
     "Blue_Base": (0, 9, 0, 9),

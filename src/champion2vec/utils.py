@@ -4,15 +4,16 @@ import pyarrow as pa
 import os
 from tqdm import tqdm
 import requests
+import champion2vec.constants as consts
 
+
+# used in notebooks for fast loading dataset with different columns
 def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_000_000, batch_size=100_000):
 
     if name is not None:
-        db_path = "data/" + name + ".duckdb"
+        db_path = consts.DATA_DIR / (name + ".duckdb")
     else:
-        db_path = "data/" + split + "_" + str(len(cols) if cols is not None else "all") + "_" + str(rows) + ".duckdb"
-    
-    os.makedirs("data", exist_ok=True)
+        db_path = consts.DATA_DIR / (split + "_" + str(len(cols) if cols is not None else "all") + "_" + str(rows) + ".duckdb")
     
     ds = load_dataset(
         "gptilt/lol-ultimate-events-challenger-10m",
@@ -67,11 +68,9 @@ def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_00
     print(f"Finished loading events table with {inserted} rows.")
     return db_path
 
-# League of Legends Data 
-CHAMPIONS_URL = "https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/champion.json"
-ITEM_URL = "https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/item.json"
+# Load Champion and Item Data
 
-data_items = requests.get(ITEM_URL).json()
+data_items = requests.get(consts.ITEM_URL).json()
 item_data = data_items["data"]  # dict of items
 
 def item_id_to_name(item_id):
@@ -86,7 +85,7 @@ def item_name_to_id(item_name):
             return int(id_)
     return -1
 
-data_champions = requests.get(CHAMPIONS_URL).json()
+data_champions = requests.get(consts.CHAMPIONS_URL).json()
 champion_data = data_champions["data"]  # dict of champions
 
 def champion_name_to_id(champion_name):
