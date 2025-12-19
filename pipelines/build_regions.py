@@ -45,13 +45,13 @@ def build_region_manager(mapper) -> RegionManager:
                       BOT_RIVER_BOX["y_min"] <= gy <= BOT_RIVER_BOX["y_max"])
 
             if d_mid <= MID_BAND_WIDTH:
-                region_name = "Blue_Mid" if blue_side else "Red_Mid"
+                region_name = "BLUE_MID" if blue_side else "RED_MID"
             elif (in_top or in_bot) and d_river <= RIVER_BAND_WIDTH:
-                region_name = "River_Top" if in_top else "River_Bot"
+                region_name = "RIVER_TOP" if in_top else "RIVER_BOT"
             elif blue_side:
-                region_name = "Blue_Jungle_Bot" if gy < gx else "Blue_Jungle_Top"
+                region_name = "BLUE_JUNGLE_BOT" if gy < gx else "BLUE_JUNGLE_TOP"
             else:
-                region_name = "Red_Jungle_Bot" if gy < gx else "Red_Jungle_Top"
+                region_name = "RED_JUNGLE_BOT" if gy < gx else "RED_JUNGLE_TOP"
 
             rg.add_cell(region_name, gx, gy)
 

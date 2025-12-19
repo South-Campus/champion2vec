@@ -23,24 +23,26 @@ Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa
 
 ```
 champion2vec/
-├── configs/                    # Configuration files
-│   ├── __init__.py
-│   ├── constants.py           # API URLs, paths
-│   └── regions_config.py      # Map region definitions
 ├── src/champion2vec/          # Main package
+│   ├── __init__.py
+│   ├── constants.py           # Package constants
 │   ├── utils.py               # DB connections, utility functions
 │   ├── map_utils.py           # GridMapper, RegionManager
 │   └── events2text.py         # Event to text conversion helpers
 ├── pipelines/
-│   └── build_regions.py       # Script to build region model
+│   ├── build_regions.py       # Script to build region model
+│   └── preprocess_events.py   # Script to preprocess events to text
 ├── notebooks/
 │   ├── exploratory_data_analysis.ipynb
 │   ├── riot_api.ipynb
 │   └── events2text.ipynb
 ├── artifacts/                  # Generated model artifacts
 │   └── regions.pkl            # Saved region model
-├── data/                       # Data files
-└── pyproject.toml
+├── data/                       # Data files (DuckDB databases)
+├── reports/                    # Reports and notes
+├── pyproject.toml
+├── README.md
+└── .gitignore
 ```
 ## Setup Instructions
 
@@ -89,7 +91,7 @@ This notebook uses utilities from `src/champion2vec`:
 To create the mapping algorithm and save its configuration, run the build script:
 
 ```bash
-uv run -m ./pipelines/build_regions.py  
+uv run pipelines/build_regions.py  
 ```
 
 This script:
@@ -105,6 +107,16 @@ The `notebooks/riot_api.ipynb` notebook demonstrates how to interact with the Ri
 The `notebooks/events2text.ipynb` notebook shows how to convert raw event data into text sequences for embedding models.
 
 Helper functions for this conversion are stored in `src/champion2vec/events2text.py`.
+
+### 5. Preprocess Events
+
+To preprocess events from a DuckDB database into text format:
+
+```bash
+uv run pipelines/preprocess_events.py --db events.duckdb
+```
+
+Output will be saved to `data/processed_events.duckdb`.
 
 ## Configuration
 
