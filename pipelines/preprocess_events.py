@@ -58,17 +58,33 @@ def main():
     """)
 
     # -------------------------------------------------
-    # Fetch all match IDs
+    # Fetch match IDs with duration >= 15 minutes
     # -------------------------------------------------
 
-    print("Fetching match IDs...")
+    print("Fetching match IDs (duration >= 15 min)...")
     match_ids = con_events.execute("""
+        WITH ts AS (
+            SELECT
+                matchId,
+                gameStartTimestamp,
+                timestamp/1000 AS timestamp_in_seconds
+            FROM events
+        ),
+        match_durations AS (
+            SELECT
+                matchId,
+                gameStartTimestamp,
+                (MAX(timestamp_in_seconds) - MIN(timestamp_in_seconds))/60 AS calculated_duration_mins
+            FROM ts
+            GROUP BY matchId, gameStartTimestamp
+        )
         SELECT DISTINCT matchId
-        FROM events
+        FROM match_durations
+        WHERE calculated_duration_mins >= 15
         ORDER BY matchId
     """).df()["matchId"].tolist()
 
-    print(f"Found {len(match_ids)} matches.")
+    print(f"Found {len(match_ids)} matches (>= 15 min).")
 
     # -------------------------------------------------
     # Sample matches
@@ -76,7 +92,7 @@ def main():
 
     if RANDOM_SAMPLE:
         random.seed(RANDOM_SEED)
-        selected_match_ids = random.sample(match_ids, N_MATCHES)
+        selected_match_ids = random.sample(match_ids, min(N_MATCHES, len(match_ids)))
     else:
         selected_match_ids = match_ids[:N_MATCHES]
 
