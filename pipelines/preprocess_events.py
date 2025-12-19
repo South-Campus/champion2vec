@@ -1,3 +1,4 @@
+import argparse
 import random
 import duckdb
 from tqdm import tqdm
@@ -5,9 +6,6 @@ from tqdm import tqdm
 import champion2vec.constants as const
 import champion2vec.events2text as e2t
 
-
-DB_PATH = const.DATA_DIR / "events.duckdb"
-PROCESSED_EVENTS_DIR = const.ARTIFACTS_DIR / "processed_events.duckdb"
 
 GRAMMAR_VERSION = "v0_full_state_inventory"
 
@@ -34,9 +32,17 @@ EVENT_TYPES = (
 )
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--db", type=str, required=True, help="DuckDB filename in data/")
+    args = parser.parse_args()
+    
+    db_path = const.DATA_DIR / args.db
+    processed_path = const.DATA_DIR / f"processed_{args.db}"
+    
     print("Connecting to DuckDB...")
-    con_events = duckdb.connect(str(DB_PATH))
-    con_processed = duckdb.connect(str(PROCESSED_EVENTS_DIR))
+    con_events = duckdb.connect(str(db_path), read_only=True)
+    con_processed = duckdb.connect(str(processed_path))
+    
     # -------------------------------------------------
     # Ensure output table exists
     # -------------------------------------------------

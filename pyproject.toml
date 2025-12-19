@@ -15,7 +15,10 @@ dependencies = [
     "ipykernel",
     "requests",
     "tqdm",
-    "python-dotenv"
+    "python-dotenv",
+    "plotly>=6.5.0",
+    "mplcursors>=0.7",
+    "nbformat>=4.2.0",
 ]
 
 [build-system]
