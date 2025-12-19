@@ -1,3 +1,10 @@
+# pipelines/download_events.py
+"""
+Pipeline to download all data and store into a DuckDB database.
+Takes 3 hours to run and results in a ~1.4 GB DuckDB file.
+"""
+
+
 from datasets import load_dataset
 import duckdb
 from tqdm import tqdm
