@@ -19,6 +19,8 @@ dependencies = [
     "plotly>=6.5.0",
     "mplcursors>=0.7",
     "nbformat>=4.2.0",
+    "tokenizers>=0.22.1",
+    "transformers>=4.57.3",
 ]
 
 [build-system]

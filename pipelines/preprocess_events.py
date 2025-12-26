@@ -6,6 +6,17 @@ from tqdm import tqdm
 import champion2vec.constants as const
 import champion2vec.events2text as e2t
 
+"""
+How to run:
+    1. Ensure you have a DuckDB file with event data in your data directory.
+    2. Run the script from the command line, specifying the database filename:
+        uv run preprocess_events.py --db your_events.duckdb
+    3. The processed results will be saved in a new DuckDB file named
+       'processed_your_events.duckdb' in the same data directory, in the 'player_text' table.
+Example:
+    uv run preprocess_events.py --db test_region_americas.duckdb
+"""
+
 
 GRAMMAR_VERSION = "v0_full_state_inventory"
 
