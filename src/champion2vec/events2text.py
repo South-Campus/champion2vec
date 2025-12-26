@@ -1,6 +1,56 @@
 from champion2vec.utils import champion_id_to_name, item_id_to_name
 from champion2vec.map_utils import position_to_region
 
+GOLD_BINS = [
+    0, 50, 75, 150, 300, 600, 1000, 2000, 2500, 3500, float("inf")
+]
+GOLD_BIN_LABELS = [
+    "G_0_49",
+    "G_50_74",
+    "G_75_149",
+    "G_150_299",
+    "G_300_599",
+    "G_600_999",
+    "G_1000_1999",
+    "G_2000_2499",
+    "G_2500_3499",
+    "G_3500_PLUS"
+]
+
+CS_LANE_MAX = 250
+CS_LANE_BIN_SIZE = 10
+
+CS_JUNGLE_MAX = 250
+CS_JUNGLE_BIN_SIZE = 10
+
+def bin_lane_cs(cs: int) -> str:
+    if cs is None:
+        return "CS_LANE_UNKNOWN"
+    if cs == 0:
+        return "CS_LANE_0"
+    if cs >= CS_LANE_MAX + 1:
+        return "CS_LANE_250_PLUS"
+    lower = ((cs - 1) // CS_LANE_BIN_SIZE) * CS_LANE_BIN_SIZE + 1
+    upper = lower + CS_LANE_BIN_SIZE - 1
+    return f"CS_LANE_{lower}_{upper}"
+
+def bin_jungle_cs(cs: int) -> str:
+    if cs is None:
+        return "CS_JUNGLE_UNKNOWN"
+    if cs == 0:
+        return "CS_JUNGLE_0"
+    if cs >= CS_JUNGLE_MAX + 1:
+        return "CS_JUNGLE_250_PLUS"
+    lower = ((cs - 1) // CS_JUNGLE_BIN_SIZE) * CS_JUNGLE_BIN_SIZE + 1
+    upper = lower + CS_JUNGLE_BIN_SIZE - 1
+    return f"CS_JUNGLE_{lower}_{upper}"
+
+def gold_to_bin(gold):
+    # Find the correct bin for the gold value
+    for i in range(len(GOLD_BINS) - 1):
+        if GOLD_BINS[i] <= gold < GOLD_BINS[i + 1]:
+            return GOLD_BIN_LABELS[i]
+    return GOLD_BIN_LABELS[-1]
 
 def player_events_to_text(game_df, participant_id, readable=False):
     # takes timestamp sorted dataframe for a single game as input
@@ -32,12 +82,20 @@ def player_events_to_text(game_df, participant_id, readable=False):
             creepsLane = row['minionsKilled_'+str(participant_id)]
             creepsJungle = row['jungleMinionsKilled_'+str(participant_id)]
             currentGold = row['currentGold_'+str(participant_id)]
+            gold_bin = gold_to_bin(currentGold)
+            cs_lane_bin = bin_lane_cs(creepsLane)
+            cs_jungle_bin = bin_jungle_cs(creepsJungle)  # <--- add this line
+
             text += f"MIN_{currentMinute}\n"
             if readable:
                 inventory_str = " ".join([f"ITEM_{item_id_to_name(item)}" for item in inventory])
             else:
                 inventory_str = " ".join([f"ITEM_{item}" for item in inventory])
-            text += f"STATE LEVEL_{level} {playerPosition} CREEPS_LANE_{creepsLane} CREEPS_JUNGLE_{creepsJungle} GOLD_{currentGold} INVENTORY {inventory_str}\n"
+            text += (
+                f"STATE LEVEL_{level} {playerPosition} "
+                f"{cs_lane_bin} {cs_jungle_bin} "
+                f"GOLD_{gold_bin} INVENTORY {inventory_str}\n"
+            )
 
         # EVENTS
         if row['participantId'] == participant_id:
