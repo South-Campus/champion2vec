@@ -28,19 +28,33 @@ champion2vec/
 │   ├── constants.py           # Package constants
 │   ├── utils.py               # DB connections, utility functions
 │   ├── map_utils.py           # GridMapper, RegionManager
-│   └── events2text.py         # Event to text conversion helpers
+│   ├── regions_constants.py   # Region definitions
+│   ├── events2text.py         # Event to text conversion helpers
+│   ├── experiment_config.py   # Experiment configuration dataclasses
+│   └── main.py                # Main entry point
 ├── pipelines/
+│   ├── __init__.py
 │   ├── build_regions.py       # Script to build region model
-│   └── preprocess_events.py   # Script to preprocess events to text
+│   ├── download_events.py     # Script to download events
+│   ├── preprocess_events.py   # Script to preprocess events to text
+│   └── run_experiment.py      # Script to run training experiments
 ├── notebooks/
-│   ├── exploratory_data_analysis.ipynb
-│   ├── riot_api.ipynb
-│   └── events2text.ipynb
+│   ├── exploratory_data_analysis.ipynb  # Dataset exploration
+│   ├── riot_api.ipynb          # Riot API interactions
+│   ├── events2text.ipynb       # Event to text conversion demo
+│   ├── preproccessing_analysis.ipynb  # Preprocessing analysis
+│   └── masked_language_modelling.ipynb  # MLM training notebook
+├── experiments/
+│   ├── configs/                # YAML configuration files
+│   │   ├── bert_small.yaml
+│   │   └── longformer_small.yaml
+│   └── logs/                   # Training log files
 ├── artifacts/                  # Generated model artifacts
-│   └── regions.pkl            # Saved region model
 ├── data/                       # Data files (DuckDB databases)
 ├── reports/                    # Reports and notes
+│   └── notes/                  # Analysis notes and CSVs
 ├── pyproject.toml
+├── dataset_explanation.md
 ├── README.md
 └── .gitignore
 ```
@@ -78,45 +92,49 @@ deactivate
 
 ## Project Workflow
 
-### 1. Exploratory Data Analysis
+### Analyses
 
+#### Exploratory Data Analysis
 Start with the `notebooks/exploratory_data_analysis.ipynb` notebook to understand the dataset structure.
 
 This notebook uses utilities from `src/champion2vec`:
 - **`champion2vec.utils`** - Database connections, utility functions
 - **`champion2vec.map_utils`** - Mapping classes for spatial analysis
 
-### 2. Build Region Model
+#### Events2Text
+The `notebooks/events2text.ipynb` notebook demonstrates event to text conversion for model input.
 
-To create the mapping algorithm and save its configuration, run the build script:
+#### Riot API
+The `notebooks/riot_api.ipynb` notebook shows Riot Games API integration for additional data.
 
+#### Preprocessing Analysis
+The `notebooks/preproccessing_analysis.ipynb` notebook analyzes preprocessing steps and data transformations.
+
+#### Masked Language Modelling
+The `notebooks/masked_language_modelling.ipynb` notebook covers MLM training and evaluation.
+
+### Pipeline
+
+#### Build Regions
+To create the mapping algorithm and save its configuration, run:
 ```bash
 uv run pipelines/build_regions.py  
 ```
+Saves the region model to `artifacts/regions.pkl`.
 
-This script:
-- Saves the region model to `artifacts/regions.pkl`
-- The region logic can be customized by modifying `configs/regions_config.py`
-
-### 3. Riot API Integration
-
-The `notebooks/riot_api.ipynb` notebook demonstrates how to interact with the Riot Games API for fetching additional match data and player information.
-
-### 4. Events to Text Conversion
-
-The `notebooks/events2text.ipynb` notebook shows how to convert raw event data into text sequences for embedding models.
-
-Helper functions for this conversion are stored in `src/champion2vec/events2text.py`.
-
-### 5. Preprocess Events
-
+#### Preprocess Events
 To preprocess events from a DuckDB database into text format:
-
 ```bash
 uv run pipelines/preprocess_events.py --db events.duckdb
 ```
+Output saved to `data/processed_events.duckdb`.
 
-Output will be saved to `data/processed_events.duckdb`.
+#### Run Experiment
+To run training experiments:
+```bash
+uv run pipelines/run_experiment.py --config experiments/configs/longformer_small.yaml
+```
+Experiment configs are in `experiments/configs/`. Training logs are in `experiments/logs/`.
 
 ## Configuration
 
