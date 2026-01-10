@@ -2,9 +2,13 @@
 """
 Pipeline to download all data and store into a DuckDB database.
 Takes 3 hours to run and results in a ~1.4 GB DuckDB file.
+
+Usage:
+    uv run pipelines/download_events.py --all                    # Download all splits
+    uv run pipelines/download_events.py --split test_region_americas  # Download specific split
 """
 
-
+import argparse
 from datasets import load_dataset
 import duckdb
 from tqdm import tqdm
@@ -15,7 +19,15 @@ from champion2vec.constants import DATA_DIR, DATASET_NAME
 # Constants
 # -------------------------------------------------
 
-DB_PATH = DATA_DIR / "events.duckdb"
+VALID_SPLITS = [
+    "train_region_americas",
+    "test_region_americas",
+    "train_region_asia",
+    "test_region_asia",
+    "train_region_europe",
+    "test_region_europe",
+]
+
 TABLE_NAME = "events"
 BATCH_SIZE = 10_000
 PROGRESS_TABLE = "ingestion_progress"
@@ -130,13 +142,45 @@ def ingest_split(con, split_name: str):
 # Main pipeline
 # -------------------------------------------------
 
-def main():
-    print("Discovering dataset splits...")
-    meta = load_dataset(DATASET_NAME, split=None)
-    splits = list(meta.keys())
-    print(f"Found splits: {splits}")
+def get_db_path(splits: list[str]) -> str:
+    """Generate DB path based on splits being downloaded."""
+    if set(splits) == set(VALID_SPLITS):
+        return DATA_DIR / "all_regions_all_rows.duckdb"
+    
+    if len(splits) == 1:
+        return DATA_DIR / f"{splits[0]}_all_rows.duckdb"
+    else:
+        splits_str = "_".join(sorted(splits))
+        return DATA_DIR / f"{splits_str}_all_rows.duckdb"
 
-    con = duckdb.connect(DB_PATH)
+
+def main():
+    parser = argparse.ArgumentParser(description="Download events data from HuggingFace")
+    parser.add_argument("--all", action="store_true", help="Download all splits")
+    parser.add_argument("--split", type=str, help=f"Download specific split. Options: {VALID_SPLITS}")
+    args = parser.parse_args()
+
+    if not args.all and not args.split:
+        parser.error("Must specify either --all or --split")
+
+    if args.all and args.split:
+        parser.error("Cannot specify both --all and --split")
+
+    if args.split and args.split not in VALID_SPLITS:
+        parser.error(f"Invalid split '{args.split}'. Must be one of: {VALID_SPLITS}")
+
+    # Determine which splits to download
+    if args.all:
+        splits = VALID_SPLITS
+    else:
+        splits = [args.split]
+
+    print(f"Splits to download: {splits}")
+
+    db_path = get_db_path(splits)
+    print(f"DuckDB path: {db_path}")
+
+    con = duckdb.connect(str(db_path))
 
     # create table once (safe to re-run)
     ensure_events_table(con)
@@ -146,7 +190,7 @@ def main():
 
     con.close()
     print("\nAll splits ingested successfully.")
-    print(f"DuckDB path: {DB_PATH}")
+    print(f"DuckDB path: {db_path}")
 
 
 if __name__ == "__main__":
