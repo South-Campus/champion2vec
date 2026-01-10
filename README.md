@@ -97,9 +97,7 @@ deactivate
 #### Exploratory Data Analysis
 Start with the `notebooks/exploratory_data_analysis.ipynb` notebook to understand the dataset structure.
 
-This notebook uses utilities from `src/champion2vec`:
-- **`champion2vec.utils`** - Database connections, utility functions
-- **`champion2vec.map_utils`** - Mapping classes for spatial analysis
+This notebook inspects streams a split of the original dataset and explores fields. Necessary text preprocessing steps for sequence generation are decided after these analyses.
 
 #### Events2Text
 The `notebooks/events2text.ipynb` notebook demonstrates event to text conversion for model input.
@@ -108,48 +106,54 @@ The `notebooks/events2text.ipynb` notebook demonstrates event to text conversion
 The `notebooks/riot_api.ipynb` notebook shows Riot Games API integration for additional data.
 
 #### Preprocessing Analysis
-The `notebooks/preproccessing_analysis.ipynb` notebook analyzes preprocessing steps and data transformations.
+The `notebooks/preproccessing_analysis.ipynb` notebook analyzes preprocessing steps and data transformations further.
 
 #### Masked Language Modelling
 The `notebooks/masked_language_modelling.ipynb` notebook covers MLM training and evaluation.
 
 ### Pipeline
 
-#### Build Regions
-To create the mapping algorithm and save its configuration, run:
+#### Donwload Events
+
+To download a specific split or whole data from Huggingface to local as a DuckDB table (named events):
 ```bash
-uv run pipelines/build_regions.py  
+uv run pipelines/download_events.py --all 
+or
+uv run pipelines/download_events.py --split test_region_americas
 ```
-Saves the region model to `artifacts/regions.pkl`.
 
 #### Preprocess Events
-To preprocess events from a DuckDB database into text format:
+To preprocess downloaded events table from DuckDB database into text formatted table (named player_text):
 ```bash
-uv run pipelines/preprocess_events.py --db events.duckdb
+uv run pipelines/preprocess_events.py --db test_region_americas_all_rows.duckdb
 ```
-Output saved to `data/processed_events.duckdb`.
+Output saved to `data/processed_test_region_americas_all_rows.duckdb`.
 
 #### Run Experiment
 To run training experiments:
 ```bash
-uv run pipelines/run_experiment.py --config experiments/configs/longformer_small.yaml
+uv run pipelines/run_experiment.py --config longformer_small.yaml
 ```
 Experiment configs are in `experiments/configs/`. Training logs are in `experiments/logs/`.
 
 ## Configuration
 
-### Region Configuration (`configs/regions_config.py`)
+### Region Configuration (`src/champion2vec/map_utils.py`)
 
 Customize map regions by modifying:
 - `BASE_AND_LANES` - Base areas and lane definitions
 - `MID_ADDITIONS` - Additional mid lane cells
 - `TOP_RIVER_BOX` / `BOT_RIVER_BOX` - River area boundaries
 - `RIVER_BAND_WIDTH` / `MID_BAND_WIDTH` - Band widths for region assignment
-
-### Constants (`configs/constants.py`)
-
-- `CHAMPIONS_URL` - League of Legends Data Dragon API for champion data
-- `ITEM_URL` - League of Legends Data Dragon API for item data
-- `ARTIFACTS_DIR` - Path to artifacts directory
 - `REGIONS_PKL_PATH` - Path to saved region model
+
+### Language Model Arguments (`experiments/configs/`)
+
+- `data` - Change dataset location, table name, seed or field
+- `tokenizer` - Change tokenization method
+- `pretrain` - Change or add pre-training arguments
+- `model` - Change the model and related architectural setup
+- `train` - Change or add training arguments
+
+
 
