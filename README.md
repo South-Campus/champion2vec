@@ -136,6 +136,8 @@ uv run pipelines/run_experiment.py --config longformer_small.yaml
 ```
 Experiment configs are in `experiments/configs/`. Training logs are in `experiments/logs/`.
 
+For detailed instructions on using experiments, refer to the [Modeling Documentation](docs/modeling.md).
+
 ## Configuration
 
 ### Region Configuration (`src/champion2vec/map_utils.py`)
