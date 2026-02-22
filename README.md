@@ -5,7 +5,7 @@
 
 **Applied Deep Learning Project**
 
-This project adapts player2vec-style masked language modeling to League of Legends champion event timelines. Using the public GPTilt "lol-ultimate-events-challenger-10m" dataset, we tokenize full per-champion match logs (kills, items, wards, monsters, etc.) into long sequences and train a Longformer-based MLM to reconstruct masked events. We then extract hidden-state embeddings to produce champion representations, cluster them, and visualize emergent play styles (roles, positions, archetypes).
+This project adapts player2vec-style masked language modeling to League of Legends in-game events. Using the public GPTilt "lol-ultimate-events-challenger-10m" dataset, we tokenize full per-champion match logs (kills, items, wards, monsters, etc.) into long sequences and train BERT/Longformer MLMs to reconstruct masked events. We then extract hidden-state embeddings to produce champion representations, cluster them, and visualize emergent play styles (roles, champion classes).
 
 Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa85mmKEZgGZQwpRJv7SsM/edit?gid=0#gid=0)
 
@@ -26,35 +26,35 @@ champion2vec/
 ├── src/champion2vec/          # Main package
 │   ├── __init__.py
 │   ├── constants.py           # Package constants
-│   ├── utils.py               # DB connections, utility functions
-│   ├── map_utils.py           # GridMapper, RegionManager
 │   ├── regions_constants.py   # Region definitions
 │   ├── events2text.py         # Event to text conversion helpers
 │   ├── experiment_config.py   # Experiment configuration dataclasses
-│   └── main.py                # Main entry point
+│   ├── main.py                # Main entry point
+│   ├── utils.py               # DB connections, utility functions
+│   └── map_utils.py           # GridMapper, RegionManager
 ├── pipelines/
 │   ├── __init__.py
-│   ├── build_regions.py       # Script to build region model
-│   ├── download_events.py     # Script to download events
+│   ├── download_events.py     # Script to download events from HF
 │   ├── preprocess_events.py   # Script to preprocess events to text
 │   └── run_experiment.py      # Script to run training experiments
 ├── notebooks/
 │   ├── exploratory_data_analysis.ipynb  # Dataset exploration
-│   ├── riot_api.ipynb          # Riot API interactions
-│   ├── events2text.ipynb       # Event to text conversion demo
-│   ├── preproccessing_analysis.ipynb  # Preprocessing analysis
+│   ├── riot_api.ipynb                   # Riot API interactions
+│   ├── events2text.ipynb                # Event to text conversion demo
+│   ├── preproccessing_analysis.ipynb    # Preprocessing analysis
 │   └── masked_language_modelling.ipynb  # MLM training notebook
 ├── experiments/
-│   ├── configs/                # YAML configuration files
+│   ├── configs/                # YAML experiment configuration files
 │   │   ├── bert_small.yaml
 │   │   └── longformer_small.yaml
 │   └── logs/                   # Training log files
-├── artifacts/                  # Generated model artifacts
+├── docs/
+│   └── modeling.md             # Modeling guide and experiment 
+|   └── dataset_explanation.md  # Explanation of fields and events
+├── artifacts/                  # Region artifacts 
 ├── data/                       # Data files (DuckDB databases)
-├── reports/                    # Reports and notes
-│   └── notes/                  # Analysis notes and CSVs
+├── notes/                      # Notes for project tracking (developer use)
 ├── pyproject.toml
-├── dataset_explanation.md
 ├── README.md
 └── .gitignore
 ```
@@ -90,28 +90,27 @@ When you're done working, deactivate the virtual environment:
 deactivate
 ```
 
-## Project Workflow
+# Project Workflow
 
-### Analyses
+The repository supports two ways of working. For a deeper understanding of the data and modeling decisions, the notebooks directory walks through each stage — from dataset exploration to preprocessing and MLM training. For running the full workflow end-to-end without the exploratory steps, the pipelines directory covers everything: downloading, preprocessing, training, hidden state extraction, and clustering. In order to run the whole workflow, you can refer [the Pipeline Section](#pipeline).
+
+## Analyses
 
 #### Exploratory Data Analysis
-Start with the `notebooks/exploratory_data_analysis.ipynb` notebook to understand the dataset structure.
+Start with the [`notebooks/exploratory_data_analysis.ipynb`](notebooks/exploratory_data_analysis.ipynb) notebook to explore the dataset structure.
 
 This notebook inspects streams a split of the original dataset and explores fields. Necessary text preprocessing steps for sequence generation are decided after these analyses.
 
-#### Events2Text
-The `notebooks/events2text.ipynb` notebook demonstrates event to text conversion for model input.
-
 #### Riot API
-The `notebooks/riot_api.ipynb` notebook shows Riot Games API integration for additional data.
+The [`notebooks/riot_api.ipynb`](notebooks/riot_api.ipynb) notebook shows Riot Games API integration for additional data. (for developers)
 
-#### Preprocessing Analysis
-The `notebooks/preproccessing_analysis.ipynb` notebook analyzes preprocessing steps and data transformations further.
+#### Events2Text
+The [`notebooks/events2text.ipynb`](notebooks/events2text.ipynb) notebook demonstrates event to text conversion for model input. Refer to this notebook to see how sequences will look like.
 
 #### Masked Language Modelling
-The `notebooks/masked_language_modelling.ipynb` notebook covers MLM training and evaluation.
+The [`notebooks/masked_language_modelling.ipynb`](notebooks/masked_language_modelling.ipynb) notebook covers MLM training and evaluation. (for developers)
 
-### Pipeline
+## Pipeline
 
 #### Donwload Events
 
@@ -123,11 +122,11 @@ uv run pipelines/download_events.py --split test_region_americas
 ```
 
 #### Preprocess Events
-To preprocess downloaded events table from DuckDB database into text formatted table (named player_text):
+To preprocess downloaded events table in a DuckDB database into text formatted table (named player_text):
 ```bash
 uv run pipelines/preprocess_events.py --db test_region_americas_all_rows.duckdb
 ```
-Output saved to `data/processed_test_region_americas_all_rows.duckdb`.
+Output saved to `test_region_americas_all_rows.duckdb` under the new table: `player_text`.
 
 #### Run Experiment
 To run training experiments:
@@ -135,6 +134,8 @@ To run training experiments:
 uv run pipelines/run_experiment.py --config longformer_small.yaml
 ```
 Experiment configs are in `experiments/configs/`. Training logs are in `experiments/logs/`.
+
+For detailed instructions on using experiments, refer to the [Modeling Documentation](docs/modeling.md).
 
 ## Configuration
 

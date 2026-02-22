@@ -246,7 +246,11 @@ def get_or_build_region_manager() -> RegionManager:
     """Load RegionManager from artifacts/regions.pkl, or build and save if missing."""
     if REGIONS_PKL_PATH.exists():
         with open(REGIONS_PKL_PATH, "rb") as f:
-            return pickle.load(f)
+            rg = pickle.load(f)
+        # Guard against stale pickle missing finalize() artifacts
+        if rg._cell_to_region is not None:
+            return rg
+        print(f"Stale region model detected, rebuilding...")
 
     # Build and save
     print(f"Building region model (saving to {REGIONS_PKL_PATH})...")
