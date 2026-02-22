@@ -11,8 +11,8 @@ How to run:
     1. Ensure you have a DuckDB file with event data in your data directory.
     2. Run the script from the command line, specifying the database filename:
         uv run preprocess_events.py --db your_events.duckdb
-    3. The processed results will be saved in a new DuckDB file named
-       'processed_your_events.duckdb' in the same data directory, in the 'player_text' table.
+    3. The processed results will be saved as a new 'player_text' table
+       inside the same database file.
 Example:
     uv run preprocess_events.py --db test_region_americas.duckdb
 """
@@ -48,17 +48,15 @@ def main():
     args = parser.parse_args()
     
     db_path = const.DATA_DIR / args.db
-    processed_path = const.DATA_DIR / f"processed_{args.db}"
     
     print("Connecting to DuckDB...")
-    con_events = duckdb.connect(str(db_path), read_only=True)
-    con_processed = duckdb.connect(str(processed_path))
-    
+    con = duckdb.connect(str(db_path))                  # single connection, read-write
+
     # -------------------------------------------------
     # Ensure output table exists
     # -------------------------------------------------
 
-    con_processed.execute("""
+    con.execute("""
         CREATE TABLE IF NOT EXISTS player_text (
             match_id TEXT,
             participant_id INTEGER,
@@ -73,7 +71,7 @@ def main():
     # -------------------------------------------------
 
     print("Fetching match IDs (duration >= 15 min)...")
-    match_ids = con_events.execute("""
+    match_ids = con.execute("""
         WITH ts AS (
             SELECT
                 matchId,
@@ -113,7 +111,7 @@ def main():
     # Optional: clean previous runs of same grammar
     # -------------------------------------------------
 
-    con_processed.execute(
+    con.execute(
         "DELETE FROM player_text WHERE grammar_version = ?",
         [GRAMMAR_VERSION]
     )
@@ -123,7 +121,7 @@ def main():
     # -------------------------------------------------
 
     for match_id in tqdm(selected_match_ids, desc="Matches"):
-        game = con_events.execute(f"""
+        game = con.execute(f"""
             SELECT *
             FROM events
             WHERE matchId = ?
@@ -156,7 +154,7 @@ def main():
             ))
 
         if rows:
-            con_processed.executemany(
+            con.executemany(
                 """
                 INSERT INTO player_text
                 (match_id, participant_id, grammar_version, header, text)
@@ -165,9 +163,8 @@ def main():
                 rows
             )
     
-    con_events.close()
-    con_processed.close()
-    print("Done.")
+    con.close()
+    print(f"Done. 'player_text' table written to {db_path}")
 
 
 if __name__ == "__main__":

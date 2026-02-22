@@ -1,7 +1,7 @@
 # pipelines/download_events.py
 """
 Pipeline to download all data and store into a DuckDB database.
-Takes 3 hours to run and results in a ~1.4 GB DuckDB file.
+To download all the dataset takes 3 hours to run (50 Mbps download speed) and results in a ~1.4 GB DuckDB file.
 
 Usage:
     uv run pipelines/download_events.py --all                    # Download all splits
@@ -46,11 +46,15 @@ TEXT_COLS = ["matchId", "type", "monsterType", "wardType"]
 
 INT_COLS = ["timestamp", "eventId", "itemId", "participantId", "victimId", "level", "positionX", "positionY"] + positions + minion_killed + championIds + currentGolds
 
-COLS = TEXT_COLS + INT_COLS
+INT64_COLS = ["gameStartTimestamp"] 
+
+COLS = TEXT_COLS + INT_COLS + INT64_COLS
 
 def duckdb_type(col: str) -> str:
     if col in TEXT_COLS:
         return "TEXT"
+    elif col in INT64_COLS:
+        return "BIGINT"
     return "INTEGER"
 
 columns_sql = ",\n    ".join(
@@ -61,8 +65,11 @@ columns_sql = ",\n    ".join(
 # Table management
 # -------------------------------------------------
 def ensure_events_table(con: duckdb.DuckDBPyConnection):
+    con.execute(f"DROP TABLE IF EXISTS {TABLE_NAME}")
+    con.execute(f"DROP TABLE IF EXISTS {PROGRESS_TABLE}")
+
     con.execute(f"""
-    CREATE TABLE IF NOT EXISTS {TABLE_NAME} (
+    CREATE TABLE {TABLE_NAME} (
         {columns_sql},
         PRIMARY KEY (matchId, eventId)
     )
@@ -70,7 +77,7 @@ def ensure_events_table(con: duckdb.DuckDBPyConnection):
 
     # progress table
     con.execute(f"""
-    CREATE TABLE IF NOT EXISTS {PROGRESS_TABLE} (
+    CREATE TABLE {PROGRESS_TABLE} (
         split TEXT PRIMARY KEY
     )
     """)
@@ -191,6 +198,7 @@ def main():
     con.close()
     print("\nAll splits ingested successfully.")
     print(f"DuckDB path: {db_path}")
+    print(f"DuckDB table: {TABLE_NAME}")
 
 
 if __name__ == "__main__":
