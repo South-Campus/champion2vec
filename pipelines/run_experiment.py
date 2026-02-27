@@ -1,5 +1,4 @@
 import os
-import re
 from typing import Optional, Callable
 import argparse
 import duckdb
@@ -8,10 +7,6 @@ import time
 import json
 from dataclasses import asdict
 from datasets import Dataset
-from tokenizers import Tokenizer
-from tokenizers.models import WordLevel
-from tokenizers.pre_tokenizers import Whitespace
-from tokenizers.trainers import WordLevelTrainer
 from transformers import (
     Trainer,
     TrainingArguments,
@@ -21,62 +16,62 @@ from transformers import (
     LongformerForMaskedLM,
     BertConfig,
     BertForMaskedLM,
-    TrainerCallback,
 )
+from tokenizers import Tokenizer as HFTokenizer
+from tokenizers.models import WordLevel
+from tokenizers.pre_tokenizers import Whitespace
+from tokenizers.processors import TemplateProcessing
+
 from champion2vec.experiment_config import ExperimentConfig, load_config, compute_metrics
+import champion2vec.constants as const
 import logging
 
 logger = logging.getLogger(__name__)
 
-_WS = re.compile(r"\s+")
+def _format_log_items(logs: dict) -> str:
+    log_items = []
+    for key, value in logs.items():
+        if value is None:
+            continue
+        if isinstance(value, float):
+            log_items.append(f"{key}={value:.4f}")
+        else:
+            log_items.append(f"{key}={value}")
+    return " | ".join(log_items)
 
-os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-def normalize_whitespace(s: str) -> str:
-    s = "" if s is None else str(s)
-    return _WS.sub(" ", s).strip()
-
-# -------------------------
-# Text Logging Callback
-# -------------------------
-class TextLoggingCallback(TrainerCallback):
-    """Callback to log training metrics to text file via logger"""
-    
-    def on_log(self, args, state, control, logs=None, **kwargs):
-        """Called after logging"""
-        if logs is not None:
-            # Filter out None values and format nicely
-            log_items = []
-            for key, value in logs.items():
-                if value is not None:
-                    if isinstance(value, float):
-                        log_items.append(f"{key}={value:.4f}")
-                    else:
-                        log_items.append(f"{key}={value}")
-            
-            if log_items:
-                logger.info(" | ".join(log_items))
-    
-    def on_evaluate(self, args, state, control, metrics=None, **kwargs):
-        """Called after evaluation"""
-        if metrics is not None:
-            logger.info("=" * 80)
-            logger.info("EVALUATION RESULTS:")
-            for key, value in metrics.items():
-                if isinstance(value, float):
-                    logger.info(f"  {key}: {value:.4f}")
-                else:
-                    logger.info(f"  {key}: {value}")
-            logger.info("=" * 80)
-    
-    def on_train_end(self, args, state, control, **kwargs):
-        """Called at the end of training"""
+def _log_eval_metrics(logs: dict) -> None:
+    eval_metrics = {k: v for k, v in logs.items() if k.startswith("eval_")}
+    if eval_metrics:
         logger.info("=" * 80)
-        logger.info("TRAINING COMPLETED")
-        logger.info(f"Total training steps: {state.global_step}")
-        logger.info(f"Best metric: {state.best_metric}")
-        logger.info(f"Best model checkpoint: {state.best_model_checkpoint}")
+        logger.info("EVALUATION RESULTS:")
+        for key, value in eval_metrics.items():
+            if isinstance(value, float):
+                logger.info(f"  {key}: {value:.4f}")
+            else:
+                logger.info(f"  {key}: {value}")
         logger.info("=" * 80)
+
+
+class FileLoggingTrainer(Trainer):
+    """Trainer that mirrors log events into the run log file without callbacks."""
+
+    def log(self, logs, start_time=None):
+        super().log(logs, start_time=start_time)
+        log_line = _format_log_items(logs)
+        if log_line:
+            logger.info(log_line)
+        _log_eval_metrics(logs)
+
+
+def _log_training_summary(trainer: Trainer) -> None:
+    state = trainer.state
+    logger.info("=" * 80)
+    logger.info("TRAINING COMPLETED")
+    logger.info(f"Total training steps: {state.global_step}")
+    logger.info(f"Best metric: {state.best_metric}")
+    logger.info(f"Best model checkpoint: {state.best_model_checkpoint}")
+    logger.info("=" * 80)
 
 # -------------------------
 # Collator (Longformer needs global attention mask)
@@ -106,21 +101,25 @@ class LongformerMLMCollator(DataCollatorForLanguageModeling):
 # -------------------------
 # Tokenizer
 # -------------------------
-def train_wordlevel_tokenizer(df, text_col: str, min_frequency: int, save_dir: str) -> PreTrainedTokenizerFast:
-    special_tokens = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]"]
+def build_tokenizer(vocab_name: str) -> PreTrainedTokenizerFast:
+    """Load vocab JSON and wrap into PreTrainedTokenizerFast for HF Trainer compatibility."""
+    vocab_path = const.ARTIFACTS_DIR / f"{vocab_name}.json"
+    if not vocab_path.exists():
+        raise FileNotFoundError(f"Vocab file not found: {vocab_path}")
 
-    backend = Tokenizer(WordLevel(unk_token="[UNK]"))
+    with open(vocab_path, "r", encoding="utf-8") as f:
+        vocab = json.load(f)
+
+    backend = HFTokenizer(WordLevel(vocab=vocab, unk_token="[UNK]"))
     backend.pre_tokenizer = Whitespace()
 
-    trainer = WordLevelTrainer(special_tokens=special_tokens, min_frequency=min_frequency)
-
-    def it():
-        for s in df[text_col]:
-            s = normalize_whitespace(s)
-            if s:
-                yield s
-
-    backend.train_from_iterator(it(), trainer=trainer)
+    backend.post_processor = TemplateProcessing(
+        single="[CLS] $A [SEP]", # automatically puts CLS and SEP tokens around each sequence, and handles truncation if needed
+        special_tokens=[
+            ("[CLS]", vocab["[CLS]"]),
+            ("[SEP]", vocab["[SEP]"]),
+        ],
+    )
 
     tok = PreTrainedTokenizerFast(
         tokenizer_object=backend,
@@ -130,136 +129,142 @@ def train_wordlevel_tokenizer(df, text_col: str, min_frequency: int, save_dir: s
         sep_token="[SEP]",
         mask_token="[MASK]",
     )
-
-    os.makedirs(save_dir, exist_ok=True)
-    tok.save_pretrained(save_dir)
+    
     return tok
 
 # -------------------------
-# Dataset tokenization (+ optional chunking)
+# Dataset tokenization 
 # -------------------------
 def build_tokenized_datasets(
     df,
     text_col: str,
     tokenizer: PreTrainedTokenizerFast,
     max_length: int,    
-    chunk_long_sequences: bool,
     test_size: float,
     seed: int,
 ):
     df = df.copy()
-    df[text_col] = df[text_col].map(normalize_whitespace)
+    df[text_col] = df[text_col].fillna("").astype(str).str.split().str.join(" ")
     df = df[df[text_col].str.len() > 0].reset_index(drop=True)
 
     ds = Dataset.from_pandas(df[[text_col]])
 
     def tok_fn(batch):
-        kwargs = dict(
-            truncation=True,
+        return tokenizer(
+            batch[text_col],
+            truncation=True, # sequences longer than max_length will be truncated, but shorter ones won't be padded (padding done in collator)
             max_length=max_length,
-            padding=False,              # dynamic padding in collator
-            add_special_tokens=True,
-            return_attention_mask=True,
+            padding=False,  # dynamic padding in collator (collator will pad to max length in batch, max length will differ per batch, but will never exceed max_length for any batch)
+            add_special_tokens=True, 
+            return_attention_mask=True, # attention mask 1/0 for real tokens vs padding, needed for attention mechanisms to ignore padded tokens
         )
-        if chunk_long_sequences:
-            kwargs.update(return_overflowing_tokens=True)
-
-        enc = tokenizer(batch[text_col], **kwargs)
-        enc.pop("overflow_to_sample_mapping", None)
-        return enc
 
     tokenized = ds.map(tok_fn, batched=True, remove_columns=[text_col], desc="Tokenizing")
     split = tokenized.train_test_split(test_size=test_size, seed=seed)
     return split["train"], split["test"]
 
 # -------------------------
-# Model creation (from scratch)
+# Collation
 # -------------------------
-def build_model_and_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
+def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
+    model_type = cfg.model.model_type
+    if model_type == "longformer":
+        attention_window = _resolve_longformer_attention_window(cfg)
+        return LongformerMLMCollator(
+            tokenizer=tokenizer,
+            mlm=True,
+            mlm_probability=cfg.pretrain.mlm_probability,
+            pad_to_multiple_of=attention_window[0],  # keep padding aligned with Longformer window
+            max_allowed_len=cfg.pretrain.max_length,
+        )
+
+    if model_type == "bert":
+        return DataCollatorForLanguageModeling(
+            tokenizer=tokenizer,
+            mlm=True,
+            mlm_probability=cfg.pretrain.mlm_probability,
+        )
+
+    raise ValueError(f"Unsupported model_type: {cfg.model.model_type}")
+
+
+# -------------------------
+# Create Model with Pretraining Config 
+# -------------------------
+def _resolve_longformer_attention_window(cfg: ExperimentConfig) -> list[int]:
     m = cfg.model
-    max_len = cfg.pretrain.max_length
+    attention_window = m.attention_window
+    if attention_window is None:
+        raise ValueError("attention_window is required for longformer")
+    if len(attention_window) != m.num_hidden_layers:
+        raise ValueError(
+            f"attention_window length {len(attention_window)} != num_hidden_layers {m.num_hidden_layers}"
+        )
+    return attention_window
 
-    vocab_size = tokenizer.vocab_size
-    max_pos = m.max_position_embeddings or (max_len + 2)
-    intermediate = m.intermediate_size or (m.hidden_size * 4)
 
-    model_type = m.model_type.lower()
+def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
+    m = cfg.model
+    model_type = m.model_type
+    intermediate = m.hidden_size * 4
+    max_pos = m.max_position_embeddings
 
     if model_type == "longformer":
-        # attention_window must be list length == num_hidden_layers
-        if m.attention_window is None:
-            attention_window = [512] * m.num_hidden_layers
-        else:
-            attention_window = m.attention_window
-        if len(attention_window) != m.num_hidden_layers:
-            raise ValueError(
-                f"attention_window length {len(attention_window)} != num_hidden_layers {m.num_hidden_layers}"
-            )
+        # Longformer (RoBERTa-style positions) needs extra slots beyond sequence length.
+        max_pos = cfg.pretrain.max_length + 2
+    else:
+        max_pos = cfg.pretrain.max_length
 
-        config = LongformerConfig(
-            vocab_size=vocab_size,
-            max_position_embeddings=max_pos,
-            hidden_size=m.hidden_size,
-            num_hidden_layers=m.num_hidden_layers,
-            num_attention_heads=m.num_attention_heads,
-            intermediate_size=intermediate,
-            hidden_dropout_prob=m.hidden_dropout_prob,
-            attention_probs_dropout_prob=m.attention_probs_dropout_prob,
-            attention_window=attention_window,
-            pad_token_id=tokenizer.pad_token_id,
-            bos_token_id=tokenizer.cls_token_id,
-            eos_token_id=tokenizer.sep_token_id,        
+    hidden_dropout = 0.1 if m.hidden_dropout_prob is None else m.hidden_dropout_prob
+
+    base_kwargs = dict(
+        vocab_size=tokenizer.vocab_size,
+        max_position_embeddings=max_pos,
+        hidden_size=m.hidden_size,
+        num_hidden_layers=m.num_hidden_layers,
+        num_attention_heads=m.num_attention_heads,
+        intermediate_size=intermediate,
+        hidden_dropout_prob=hidden_dropout,
+        pad_token_id=tokenizer.pad_token_id,
+    )
+
+    if model_type == "longformer":
+        attention_dropout = (
+            hidden_dropout
+            if m.attention_probs_dropout_prob is None
+            else m.attention_probs_dropout_prob
         )
-        model = LongformerForMaskedLM(config)
-        collator = LongformerMLMCollator(tokenizer=tokenizer, 
-                                         mlm=True, 
-                                         mlm_probability=cfg.pretrain.mlm_probability, 
-                                         pad_to_multiple_of=cfg.model.attention_window[0], # pad to multiple of smallest window size, otherwise done in training                                         
-                                         max_allowed_len=cfg.pretrain.max_length # just to make sure that collator doesn't exceed max seq len for any batch
-                                        )
-        return model, collator
+        config = LongformerConfig(
+            **base_kwargs,
+            attention_probs_dropout_prob=attention_dropout,
+            attention_window=_resolve_longformer_attention_window(cfg),
+            bos_token_id=tokenizer.cls_token_id,
+            eos_token_id=tokenizer.sep_token_id,
+        )
+        return LongformerForMaskedLM(config)
 
     if model_type == "bert":
         config = BertConfig(
-            vocab_size=vocab_size,
-            max_position_embeddings=max_pos,
-            hidden_size=m.hidden_size,
-            num_hidden_layers=m.num_hidden_layers,
-            num_attention_heads=m.num_attention_heads,
-            intermediate_size=intermediate,
-            hidden_dropout_prob=m.hidden_dropout_prob,
-            attention_probs_dropout_prob=m.attention_probs_dropout_prob,
-            pad_token_id=tokenizer.pad_token_id,
+            **base_kwargs,
             type_vocab_size=1,
         )
-        model = BertForMaskedLM(config)
-        collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=True, mlm_probability=cfg.pretrain.mlm_probability)
-        return model, collator
+        return BertForMaskedLM(config)
 
     raise ValueError(f"Unsupported model_type: {m.model_type}")
-
-
-def get_dataloader_defaults():
-    if torch.cuda.is_available():
-        return {"pin_memory": True, "num_workers": 4}
-    elif torch.backends.mps.is_available():
-        return {"pin_memory": False, "num_workers": 0}
-    else:
-        return {"pin_memory": False, "num_workers": 0}
 
 def train_with_configuration(
     model,
     collator,
     train_dataset,
     eval_dataset,
+    test_dataset,    
     output_dir: str,
     num_train_epochs: int,
     per_device_train_batch_size: int,
     per_device_eval_batch_size: int,
     gradient_accumulation_steps: int,
     learning_rate: float,
-    lr_scheduler_type: str,
-    warmup_steps: int,
+    lr_scheduler_type: str,    
     weight_decay: float,
     logging_steps: int,
     eval_steps: int,
@@ -267,21 +272,17 @@ def train_with_configuration(
     eval_strategy: str,
     fp16: bool,
     load_best_model_at_end: bool,
-    metric_for_best_model: str,
-    test_dataset=None,    
-    compute_metrics: Optional[Callable] = None,
-    dataloader_num_workers: Optional[int] = None,
-    dataloader_pin_memory: Optional[bool] = None,
+    metric_for_best_model: str,    
+    compute_metrics: Optional[Callable] = None,    
     resume_from_checkpoint: Optional[str] = None,
     seed: int = 42,
     overwrite_output_dir: bool = False,
     group_by_length: bool = True,
     **kwargs,
 ):
-    if dataloader_pin_memory is None or dataloader_num_workers is None:
-        defaults = get_dataloader_defaults()
-        dataloader_pin_memory = defaults["pin_memory"] if dataloader_pin_memory is None else dataloader_pin_memory
-        dataloader_num_workers = defaults["num_workers"] if dataloader_num_workers is None else dataloader_num_workers
+    cuda_enabled = torch.cuda.is_available()
+    dataloader_pin_memory = cuda_enabled
+    dataloader_num_workers = (4 if cuda_enabled else 0) 
 
     training_args = TrainingArguments(
         output_dir=output_dir,
@@ -291,15 +292,14 @@ def train_with_configuration(
         per_device_eval_batch_size=per_device_eval_batch_size,
         gradient_accumulation_steps=gradient_accumulation_steps,
         learning_rate=learning_rate,
-        lr_scheduler_type=lr_scheduler_type,
-        warmup_steps=warmup_steps,
+        lr_scheduler_type=lr_scheduler_type,        
         weight_decay=weight_decay,
         report_to="none",  # Disable all reporting (including TensorBoard)
         logging_steps=logging_steps,
         eval_strategy=eval_strategy,
         eval_steps=eval_steps,
         save_steps=save_steps,
-        fp16=fp16 and torch.cuda.is_available(),        
+        fp16=fp16 if cuda_enabled else False,     
         load_best_model_at_end=load_best_model_at_end,
         metric_for_best_model=metric_for_best_model,
         dataloader_num_workers=dataloader_num_workers,
@@ -308,18 +308,18 @@ def train_with_configuration(
         group_by_length=group_by_length,
     )
 
-    trainer = Trainer(
+    trainer = FileLoggingTrainer(
         model=model,
         args=training_args,
         data_collator=collator,
         train_dataset=train_dataset,
         eval_dataset=eval_dataset,
         compute_metrics=compute_metrics,
-        callbacks=[TextLoggingCallback()],  # Add custom text logging callback
     )
 
     trainer.train(resume_from_checkpoint=resume_from_checkpoint)
     trainer.save_model(output_dir)
+    _log_training_summary(trainer)
 
     if test_dataset is not None:
         test_metrics = trainer.evaluate(test_dataset)
@@ -342,33 +342,25 @@ def run_one_experiment(cfg: ExperimentConfig) -> Trainer:
     con = duckdb.connect(database=cfg.data.db_path)
     df = con.execute(f"SELECT * FROM {cfg.data.table}").df()
 
-    if cfg.tokenizer.kind == "wordlevel":
-        tok = train_wordlevel_tokenizer(
-            df=df,
-            text_col=cfg.data.text_col,
-            min_frequency=cfg.tokenizer.min_frequency,
-            save_dir=cfg.tokenizer.save_dir,
-        )
-    
-    else:
-        raise ValueError(f"Unsupported tokenizer kind: {cfg.tokenizer.kind}")
+    tok = build_tokenizer(
+        vocab_name=cfg.pretrain.vocab,        
+    )
         
-    logger.info(f"{cfg.tokenizer.kind} tokenization is completed")
-    logger.info("Tokenizer configuration:\n%s", json.dumps(asdict(cfg.tokenizer), indent=2))
+    logger.info("Word-level tokenization is completed with vocab: %s", cfg.pretrain.vocab)                    
     
     train_ds, eval_ds = build_tokenized_datasets(
         df=df,
         text_col=cfg.data.text_col,
         tokenizer=tok,
-        max_length=cfg.pretrain.max_length,        
-        chunk_long_sequences=cfg.pretrain.chunk_long_sequences,
+        max_length=cfg.pretrain.max_length,                
         test_size=cfg.data.test_size,
         seed=cfg.data.seed,
     )
     logger.info(f"max seq length for tokenized dataset: {cfg.pretrain.max_length}")
     logger.info(f"Tokenized dataset sample sizes: train={len(train_ds)}, eval={len(eval_ds)}")    
     
-    model, collator = build_model_and_collator(cfg, tok)
+    model = create_model(cfg, tok)
+    collator = build_collator(cfg, tok)
 
     logger.info(f"Model config arguments: {model.config}")
     logger.info(f"Collator type: {type(collator).__name__}, arguments: {collator.__dict__}")
@@ -378,14 +370,14 @@ def run_one_experiment(cfg: ExperimentConfig) -> Trainer:
         collator=collator,
         train_dataset=train_ds,
         eval_dataset=eval_ds,
+        test_dataset=None, 
         output_dir=cfg.train.output_dir,
         num_train_epochs=cfg.train.num_train_epochs,
         per_device_train_batch_size=cfg.train.per_device_train_batch_size,
         per_device_eval_batch_size=cfg.train.per_device_eval_batch_size,
         gradient_accumulation_steps=cfg.train.gradient_accumulation_steps,
         learning_rate=cfg.train.learning_rate,
-        lr_scheduler_type=cfg.train.lr_scheduler_type,
-        warmup_steps=cfg.train.warmup_steps,
+        lr_scheduler_type=cfg.train.lr_scheduler_type,        
         weight_decay=cfg.train.weight_decay,
         logging_steps=cfg.train.logging_steps,
         eval_steps=cfg.train.eval_steps,
@@ -401,8 +393,6 @@ def run_one_experiment(cfg: ExperimentConfig) -> Trainer:
         compute_metrics=compute_metrics,
     )
 
-    # Save tokenizer next to the run 
-    tok.save_pretrained(os.path.join(cfg.train.output_dir, "tokenizer"))
     return trainer
 
 def main():

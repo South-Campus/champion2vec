@@ -114,7 +114,7 @@ The [`notebooks/masked_language_modelling.ipynb`](notebooks/masked_language_mode
 
 #### Donwload Events
 
-To download a specific split or whole data from Huggingface to local as a DuckDB table (named events):
+To download a specific split or whole data from Huggingface to local as a DuckDB table (named events), if download process gets interrupted, script continues from where it's left (in case otherwise is stated via --fresh flag):
 ```bash
 uv run pipelines/download_events.py --all 
 or
@@ -126,7 +126,7 @@ To preprocess downloaded events table in a DuckDB database into text formatted t
 ```bash
 uv run pipelines/preprocess_events.py --db test_region_americas_all_rows.duckdb
 ```
-Output saved to `test_region_americas_all_rows.duckdb` under the new table: `player_text`.
+Output saved to `test_region_americas_all_rows.duckdb` under the new table: `player_text`. This script also creates the vocabulary jsın file under [artifacts/](artifacts/).
 
 #### Run Experiment
 To run training experiments:

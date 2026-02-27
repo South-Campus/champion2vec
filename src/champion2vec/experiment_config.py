@@ -10,7 +10,6 @@ import torch
 
 
 ModelType = Literal["longformer", "bert"]
-TokenizerType = Literal["wordlevel", "bpe", "wordpiece"]
 
 @dataclass
 class DataConfig:
@@ -21,31 +20,21 @@ class DataConfig:
     seed: int = 42
 
 @dataclass
-class TokenizerConfig:
-    kind: TokenizerType
-    min_frequency: int
-    save_dir: str 
-
-@dataclass
 class PretrainConfig:
-    max_length: int     
-    chunk_long_sequences: bool 
+    vocab: str  # name of the vocabulary file (without .json extension)
+    max_length: int         
     mlm_probability: float 
 
 @dataclass
 class ModelConfig:
-    model_type: ModelType
-    vocab_size: int
-    max_position_embeddings: int
+    model_type: str
     num_hidden_layers: int
-    num_attention_heads: int
-    hidden_dropout_prob: float 
-    attention_probs_dropout_prob: float
     hidden_size: int
-    intermediate_size: Optional[int] 
-
-    # Longformer-only 
-    attention_window: list[int]
+    num_attention_heads: int
+    hidden_dropout_prob: Optional[float] = None
+    max_position_embeddings: Optional[int] = None
+    attention_probs_dropout_prob: Optional[float] = None
+    attention_window: Optional[list[int]] = None
 
 @dataclass
 class TrainConfig:
@@ -58,8 +47,7 @@ class TrainConfig:
 
     learning_rate: float 
     weight_decay: float 
-    lr_scheduler_type: str 
-    warmup_steps: int 
+    lr_scheduler_type: str     
     
     logging_steps: int 
     eval_strategy: str
@@ -75,8 +63,7 @@ class TrainConfig:
 
 @dataclass
 class ExperimentConfig:
-    data: DataConfig
-    tokenizer: TokenizerConfig
+    data: DataConfig        
     pretrain: PretrainConfig
     model: ModelConfig
     train: TrainConfig
@@ -91,15 +78,13 @@ def load_config(filename: str) -> ExperimentConfig:
         raw = yaml.safe_load(f)
 
     # Build nested dataclasses
-    data = DataConfig(**raw["data"])
-    tokenizer = TokenizerConfig(**raw["tokenizer"])
+    data = DataConfig(**raw["data"])        
     pretrain = PretrainConfig(**raw["pretrain"])
     model = ModelConfig(**raw["model"])
     train = TrainConfig(**raw["train"])
 
     return ExperimentConfig(
-        data=data,
-        tokenizer=tokenizer,
+        data=data,        
         pretrain=pretrain,
         model=model,
         train=train,        
