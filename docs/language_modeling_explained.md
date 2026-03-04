@@ -1,4 +1,4 @@
-# Language Modeling Guide
+# Language Modeling Explained
 
 This document reflects the current implementation in:
 
@@ -13,7 +13,7 @@ Champion2Vec trains masked language models (BERT or Longformer) from scratch on 
 Pipeline:
 
 ```text
-events (DuckDB table) -> player_text (DuckDB table) -> tokenization -> MLM pre-training
+events (DuckDB table) -> player_text (DuckDB table, preprocessed) -> tokenization -> MLM pre-training -> logging results 
 ```
 
 ## Experiment Config Schema
@@ -27,9 +27,7 @@ model:
 train:
 ```
 
-Important: there is no separate `tokenizer:` section in current code.
-
-## 1) Data (`data`)
+## 1) `data`
 
 Controls where training text is read from.
 
@@ -41,60 +39,36 @@ Controls where training text is read from.
 | `test_size` | validation split ratio |
 | `seed` | split and training seed |
 
-Example:
 
-```yaml
-data:
-  db_path: data/test_region_americas_all_rows.duckdb
-  table: player_text
-  text_col: text
-  test_size: 0.1
-  seed: 42
-```
-
-## 2) Pre-training Inputs (`pretrain`)
+## 2) `pretrain`
 
 Controls vocabulary selection and masking behavior.
 
 | Field | Description |
 |---|---|
-| `vocab` | vocab file stem in `artifacts/` |
-| `max_length` | max sequence length before collator padding |
+| `vocab` | vocab file name in `artifacts/` |
+| `max_length` | max sequence length for each batch |
 | `mlm_probability` | masking probability (typically `0.15`) |
 
-Example:
 
-```yaml
-pretrain:
-  vocab: vocab_v0_full_state_inventory
-  max_length: 1024
-  mlm_probability: 0.15
-```
+## 3) `model`
 
-The script loads vocab from:
-
-```text
-artifacts/<pretrain.vocab>.json
-```
-
-## 3) Config (`create model`)
-
-Model is initialized from scratch.
+Model is initialized from scratch via related Config.
 
 | Field | Description |
 |---|---|
 | `model_type` |  `bert` or `longformer`. |
-| `num_hidden_layers` | Sets the number of transformer encoder layers in the HF config. |
-| `hidden_size` | Sets the embedding/hidden dimension |
-| `num_attention_heads` | Sets the number of attention heads per transformer layer. |
-| `intermediate_size` | FFN size and it is computed as `hidden_size * 4` in code. |
-| `max_position_embeddings` | Sets positional capacity, and `null` defaults to `pretrain.max_length` (BERT) or `pretrain.max_length + 2` (Longformer). |
+| `max_position_embeddings` | Size of the position-index embedding lookup. Equals to the seq. len for BERT and seq. len + 2 for longformer |
+| `hidden_size` | Sets the embedding dimension for encoder block.|
+| `num_hidden_layers` | Sets the number of encoder layers. |
+| `num_attention_heads` | Sets the number of attention heads per encoder layer. |
+| `intermediate_size` | FFN dimension and it is computed as `hidden_size * 4` in code. |
 | `hidden_dropout_prob` | Sets hidden-state dropout for both BERT and Longformer configs. |
 | `attention_probs_dropout_prob` | Sets attention-probability dropout for the Longformer path only. |
 | `attention_window` | Provides the Longformer local attention window list (one value per layer). |
 
 
-## 4) Training (`train`)
+## 4) `train`
 
 Forwarded to Hugging Face `TrainingArguments` plus resume control.
 
@@ -107,17 +81,17 @@ Forwarded to Hugging Face `TrainingArguments` plus resume control.
 | `per_device_eval_batch_size` | Sets evaluation batch size per device during validation steps. |
 | `gradient_accumulation_steps` | Accumulates gradients across this many steps before each optimizer update. |
 | `learning_rate` | Sets the base optimizer learning rate for training updates. |
-| `weight_decay` | Sets L2-style regularization applied to optimizer parameter groups. |
-| `lr_scheduler_type` | Selects the learning-rate schedule strategy in `TrainingArguments`. |
+| `weight_decay` | Sets L2-style regularization applied to optimizer parameters. |
+| `lr_scheduler_type` | Selects the learning-rate schedule strategy. The paper mentions constant rate. |
 | `logging_steps` | Logs trainer metrics every N update steps. |
 | `eval_strategy` | Controls evaluation cadence (`steps` or `epoch`). |
 | `eval_steps` | Sets evaluation interval in steps when `eval_strategy` is `steps`. |
 | `save_steps` | Sets checkpoint save interval in steps. |
-| `fp16` | Enables mixed precision only when CUDA is available (`fp16 and torch.cuda.is_available()`). |
+| `fp16` | Enables mixed precision only when CUDA is available. |
 | `load_best_model_at_end` | Reloads the best checkpoint at the end using the selected metric. |
 | `metric_for_best_model` | Names the metric used to decide which checkpoint is best. |
 | `resume_from_checkpoint` | Passes a checkpoint path (or `null`) to `trainer.train(...)` resume logic. |
-| `group_by_length` | Groups samples of similar token length to reduce padding waste per batch. |
+| `group_by_length` | When true, groups samples of similar token length to reduce padding waste per batch. |
 
 ## Tokenization Explained
 
@@ -134,15 +108,6 @@ Purpose:
 - sets special token processing: `[CLS] <text> [SEP]`
 - returns a Hugging Face `PreTrainedTokenizerFast`
 
-Input:
-
-- `vocab_name`: vocab file stem (without `.json`)
-
-Example:
-
-```python
-tok = build_tokenizer("vocab_v0_full_state_inventory")
-```
 
 ```python
 build_tokenized_datasets(df, text_col, tokenizer, max_length, test_size, seed) 
@@ -154,15 +119,6 @@ Purpose:
 - tokenizes all rows with the tokenizer
 - creates a train/eval split
 - returns `(train_dataset, eval_dataset)`
-
-Inputs:
-
-- `df`: pandas DataFrame containing text data
-- `text_col`: column name containing text sequences (usually `"text"`)
-- `tokenizer`: `PreTrainedTokenizerFast` from `build_tokenizer`
-- `max_length`: truncation limit for each sequence
-- `test_size`: eval split ratio (for example `0.1`)
-- `seed`: random seed for reproducible split
 
 
 Tokenizer call arguments used inside `tok_fn(batch)`:
@@ -179,16 +135,8 @@ Important note on dynamic padding:
 - tokenization itself never pads to a fixed global length
 - truncation still guarantees tokenized sequences do not exceed `max_length` before collation
 
-## Config Parameters Explained
 
-- `max_position_embeddings`: Maximum total sequence length the model can index with positional embeddings.
-- `hidden_size`: Width of token representations used across embeddings and transformer layers.
-- `num_hidden_layers`: Number of stacked transformer encoder blocks in the model.
-- `num_attention_heads`: Number of attention heads per layer, and it must evenly divide `hidden_size`.
-- `intermediate_size`: FFN dimension in each transformer block, typically  4*`hidden_size`.
-- `hidden_dropout_prob`: Dropout rate applied to hidden states for regularization during training.
-
-Longformer requirement:
+### Longformer Config Extras:
 
 - `attention_window` must be a list whose length exactly matches `num_hidden_layers` or a `ValueError` is raised.
 - `attention_window[0]` is also used by the Longformer collator as `pad_to_multiple_of` for batch padding alignment.
@@ -205,17 +153,3 @@ Config path resolution:
 ```text
 experiments/configs/<config_file_name>
 ```
-
-## Quick Troubleshooting
-
-1. `FileNotFoundError: Vocab file not found`
-   - Ensure `artifacts/<pretrain.vocab>.json` exists.
-
-2. DuckDB path/table/column errors
-   - Verify `data.db_path`, `data.table`, `data.text_col`.
-
-3. Longformer attention window mismatch
-   - Ensure `len(attention_window) == num_hidden_layers`.
-
-4. `fp16` not active
-   - `fp16` is automatically disabled when CUDA is unavailable.

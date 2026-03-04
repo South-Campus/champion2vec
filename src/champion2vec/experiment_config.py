@@ -109,7 +109,6 @@ def compute_metrics(eval_pred):
     perplexity = np.exp(ce_loss)
 
     return {
-        "accuracy": acc,
-        "cross_entropy": ce_loss,
+        "accuracy": acc,        
         "perplexity": perplexity,
     }

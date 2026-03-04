@@ -1,6 +1,8 @@
 import os
+import sys
 from typing import Optional, Callable
 import argparse
+from pathlib import Path
 import duckdb
 import torch
 import time
@@ -22,6 +24,12 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Whitespace
 from tokenizers.processors import TemplateProcessing
 
+# Ensure local `src/` package imports work when running this script directly.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
 from champion2vec.experiment_config import ExperimentConfig, load_config, compute_metrics
 import champion2vec.constants as const
 import logging
@@ -34,7 +42,10 @@ def _format_log_items(logs: dict) -> str:
         if value is None:
             continue
         if isinstance(value, float):
-            log_items.append(f"{key}={value:.4f}")
+            if key == "learning_rate":
+                log_items.append(f"{key}={value:.6e}")
+            else:
+                log_items.append(f"{key}={value:.4f}")
         else:
             log_items.append(f"{key}={value}")
     return " | ".join(log_items)
@@ -147,7 +158,7 @@ def build_tokenized_datasets(
     df[text_col] = df[text_col].fillna("").astype(str).str.split().str.join(" ")
     df = df[df[text_col].str.len() > 0].reset_index(drop=True)
 
-    ds = Dataset.from_pandas(df[[text_col]])
+    ds = Dataset.from_pandas(df[[text_col]], preserve_index=False)
 
     def tok_fn(batch):
         return tokenizer(
@@ -169,7 +180,13 @@ def build_tokenized_datasets(
 def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
     model_type = cfg.model.model_type
     if model_type == "longformer":
-        attention_window = _resolve_longformer_attention_window(cfg)
+        attention_window = cfg.model.attention_window
+        if attention_window is None:
+            raise ValueError("attention_window is required for longformer")
+        if len(attention_window) != cfg.model.num_hidden_layers:
+            raise ValueError(
+                f"attention_window length {len(attention_window)} != num_hidden_layers {cfg.model.num_hidden_layers}"
+            )
         return LongformerMLMCollator(
             tokenizer=tokenizer,
             mlm=True,
@@ -191,18 +208,6 @@ def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
 # -------------------------
 # Create Model with Pretraining Config 
 # -------------------------
-def _resolve_longformer_attention_window(cfg: ExperimentConfig) -> list[int]:
-    m = cfg.model
-    attention_window = m.attention_window
-    if attention_window is None:
-        raise ValueError("attention_window is required for longformer")
-    if len(attention_window) != m.num_hidden_layers:
-        raise ValueError(
-            f"attention_window length {len(attention_window)} != num_hidden_layers {m.num_hidden_layers}"
-        )
-    return attention_window
-
-
 def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
     m = cfg.model
     model_type = m.model_type
@@ -234,10 +239,17 @@ def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
             if m.attention_probs_dropout_prob is None
             else m.attention_probs_dropout_prob
         )
+        attention_window = m.attention_window
+        if attention_window is None:
+            raise ValueError("attention_window is required for longformer")
+        if len(attention_window) != m.num_hidden_layers:
+            raise ValueError(
+                f"attention_window length {len(attention_window)} != num_hidden_layers {m.num_hidden_layers}"
+            )
         config = LongformerConfig(
             **base_kwargs,
             attention_probs_dropout_prob=attention_dropout,
-            attention_window=_resolve_longformer_attention_window(cfg),
+            attention_window=attention_window,
             bos_token_id=tokenizer.cls_token_id,
             eos_token_id=tokenizer.sep_token_id,
         )
@@ -257,57 +269,11 @@ def train_with_configuration(
     collator,
     train_dataset,
     eval_dataset,
-    test_dataset,    
-    output_dir: str,
-    num_train_epochs: int,
-    per_device_train_batch_size: int,
-    per_device_eval_batch_size: int,
-    gradient_accumulation_steps: int,
-    learning_rate: float,
-    lr_scheduler_type: str,    
-    weight_decay: float,
-    logging_steps: int,
-    eval_steps: int,
-    save_steps: int,
-    eval_strategy: str,
-    fp16: bool,
-    load_best_model_at_end: bool,
-    metric_for_best_model: str,    
-    compute_metrics: Optional[Callable] = None,    
+    test_dataset,
+    training_args: TrainingArguments,
+    compute_metrics: Optional[Callable] = None,
     resume_from_checkpoint: Optional[str] = None,
-    seed: int = 42,
-    overwrite_output_dir: bool = False,
-    group_by_length: bool = True,
-    **kwargs,
 ):
-    cuda_enabled = torch.cuda.is_available()
-    dataloader_pin_memory = cuda_enabled
-    dataloader_num_workers = (4 if cuda_enabled else 0) 
-
-    training_args = TrainingArguments(
-        output_dir=output_dir,
-        overwrite_output_dir=overwrite_output_dir,
-        num_train_epochs=num_train_epochs,
-        per_device_train_batch_size=per_device_train_batch_size,
-        per_device_eval_batch_size=per_device_eval_batch_size,
-        gradient_accumulation_steps=gradient_accumulation_steps,
-        learning_rate=learning_rate,
-        lr_scheduler_type=lr_scheduler_type,        
-        weight_decay=weight_decay,
-        report_to="none",  # Disable all reporting (including TensorBoard)
-        logging_steps=logging_steps,
-        eval_strategy=eval_strategy,
-        eval_steps=eval_steps,
-        save_steps=save_steps,
-        fp16=fp16 if cuda_enabled else False,     
-        load_best_model_at_end=load_best_model_at_end,
-        metric_for_best_model=metric_for_best_model,
-        dataloader_num_workers=dataloader_num_workers,
-        dataloader_pin_memory=dataloader_pin_memory,
-        seed=seed,
-        group_by_length=group_by_length,
-    )
-
     trainer = FileLoggingTrainer(
         model=model,
         args=training_args,
@@ -318,7 +284,7 @@ def train_with_configuration(
     )
 
     trainer.train(resume_from_checkpoint=resume_from_checkpoint)
-    trainer.save_model(output_dir)
+    trainer.save_model(training_args.output_dir)
     _log_training_summary(trainer)
 
     if test_dataset is not None:
@@ -338,7 +304,11 @@ def train_with_configuration(
 # -------------------------
 # One-stop runner 
 # -------------------------
-def run_one_experiment(cfg: ExperimentConfig) -> Trainer:    
+def run_one_experiment(
+    cfg: ExperimentConfig,
+    training_args: TrainingArguments,
+    resume_from_checkpoint: Optional[str] = None,
+) -> Trainer:
     con = duckdb.connect(database=cfg.data.db_path)
     df = con.execute(f"SELECT * FROM {cfg.data.table}").df()
 
@@ -370,37 +340,52 @@ def run_one_experiment(cfg: ExperimentConfig) -> Trainer:
         collator=collator,
         train_dataset=train_ds,
         eval_dataset=eval_ds,
-        test_dataset=None, 
-        output_dir=cfg.train.output_dir,
-        num_train_epochs=cfg.train.num_train_epochs,
-        per_device_train_batch_size=cfg.train.per_device_train_batch_size,
-        per_device_eval_batch_size=cfg.train.per_device_eval_batch_size,
-        gradient_accumulation_steps=cfg.train.gradient_accumulation_steps,
-        learning_rate=cfg.train.learning_rate,
-        lr_scheduler_type=cfg.train.lr_scheduler_type,        
-        weight_decay=cfg.train.weight_decay,
-        logging_steps=cfg.train.logging_steps,
-        eval_steps=cfg.train.eval_steps,
-        save_steps=cfg.train.save_steps,
-        eval_strategy=cfg.train.eval_strategy,        
-        fp16=cfg.train.fp16,        
-        load_best_model_at_end=cfg.train.load_best_model_at_end,
-        metric_for_best_model=cfg.train.metric_for_best_model,        
-        resume_from_checkpoint=cfg.train.resume_from_checkpoint,
-        seed=cfg.data.seed,
-        overwrite_output_dir=cfg.train.overwrite_output_dir,
-        group_by_length=cfg.train.group_by_length,
+        test_dataset=None,
+        training_args=training_args,
+        resume_from_checkpoint=resume_from_checkpoint,
         compute_metrics=compute_metrics,
     )
 
+    con.close()
+
     return trainer
+"""
+Example:
+    uv run pipelines/run_experiment.py --config bert_small.yaml
+"""
 
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser()    
     p.add_argument("--config", required=True, help="Config name inside ./configs (e.g. model or model.yaml)")
     args = p.parse_args()
     
     cfg = load_config(args.config)
+
+    cuda_enabled = torch.cuda.is_available()
+    train_cfg = asdict(cfg.train)
+    resume_from_checkpoint = train_cfg.pop("resume_from_checkpoint")
+
+    # Normalize step values from YAML (e.g. "30" -> 30, "None" -> None).
+    for step_key in ("logging_steps", "eval_steps", "save_steps"):
+        step_value = train_cfg.get(step_key)
+        if isinstance(step_value, str):
+            normalized = step_value.strip().lower()
+            if normalized in {"none", "null", ""}:
+                train_cfg[step_key] = None
+            else:
+                train_cfg[step_key] = int(step_value)
+
+    train_cfg["report_to"] = "none"  # Disable all reporting (including TensorBoard)
+    train_cfg["seed"] = cfg.data.seed
+    train_cfg["save_strategy"] = train_cfg["eval_strategy"]
+
+    if train_cfg["eval_strategy"] == "steps" and train_cfg.get("eval_steps") is None:
+        raise ValueError("`eval_steps` must be set when `eval_strategy` is 'steps'.")
+
+    train_cfg["fp16"] = train_cfg["fp16"] and cuda_enabled
+    train_cfg["dataloader_num_workers"] = 4 if cuda_enabled else 0
+    train_cfg["dataloader_pin_memory"] = cuda_enabled
+    training_args = TrainingArguments(**train_cfg)
     
     # Create a timestamp for this experiment run
     timestamp = time.strftime("%Y.%m.%d_%H-%M-%S", time.localtime())
@@ -425,8 +410,8 @@ def main():
     logger.info("=" * 80)
     logger.info("Input data configuration:\n%s", json.dumps(asdict(cfg.data), indent=2))
 
-    run_one_experiment(cfg)
-    
+    run_one_experiment(cfg, training_args, resume_from_checkpoint)
+
     logger.info("=" * 80)
     logger.info("Experiment completed successfully!")
     logger.info("=" * 80)

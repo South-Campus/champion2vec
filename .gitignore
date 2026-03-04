@@ -1,9 +1,10 @@
 .venv
 .env
-data
+data/*
 __pycache__
 .vscode/
 *.egg-info
 .DS_Store
 experiments/logs/*
 artifacts/runs/*
+build

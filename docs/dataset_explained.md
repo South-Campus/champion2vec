@@ -1,4 +1,4 @@
-# Dataset Explanation
+# Dataset Explained
 
 * **Ultimate events (10M rows):**  
   https://huggingface.co/datasets/gptilt/lol-ultimate-events-challenger-10m
