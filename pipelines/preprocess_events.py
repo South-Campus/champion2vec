@@ -9,6 +9,7 @@ from tqdm import tqdm
 
 import champion2vec.constants as const
 import champion2vec.events2text as e2t
+from champion2vec.constants import GRAMMAR_VERSION_V0, GRAMMAR_VERSION_V1
 
 """
 How to run:
@@ -18,14 +19,14 @@ How to run:
     3. The processed results will be saved as a new 'player_text' table
        inside the same database file.
 Example:
-    uv run preprocess_events.py --db test_region_americas.duckdb
+    uv run .\pipelines\preprocess_events.py --db test_region_americas_all_rows.duckdb
 """
 
 
-GRAMMAR_VERSION = "v0_full_state_inventory"
+GRAMMAR_VERSION = GRAMMAR_VERSION_V1         # currently used one, this will be manual versioning for now.
 
 N_MATCHES = 100          # number of matches to process
-RANDOM_SAMPLE = True    # deterministic vs random sampling
+RANDOM_SAMPLE = False    # deterministic vs random sampling
 RANDOM_SEED = 42
 
 
@@ -72,7 +73,7 @@ def process_match(db_path_str, match_id):
         rows = []
         for pid in participants:
             try:
-                header, text = e2t.player_events_to_text(game, pid)
+                header, text = e2t.player_events_to_text(game, pid, grammar_version=GRAMMAR_VERSION)
             except Exception as e:
                 print(f"[WARN] Failed match {match_id}, pid {pid}: {e}")
                 continue
@@ -167,17 +168,15 @@ def main():
         WITH ts AS (
             SELECT
                 matchId,
-                gameStartTimestamp,
                 timestamp/1000 AS timestamp_in_seconds
             FROM events
         ),
         match_durations AS (
             SELECT
                 matchId,
-                gameStartTimestamp,
                 (MAX(timestamp_in_seconds) - MIN(timestamp_in_seconds))/60 AS calculated_duration_mins
             FROM ts
-            GROUP BY matchId, gameStartTimestamp
+            GROUP BY matchId
         )
         SELECT DISTINCT matchId
         FROM match_durations
@@ -188,10 +187,10 @@ def main():
     print(f"Found {len(match_ids)} matches (>= 15 min).")
 
     # -------------------------------------------------
-    # Sample matches
+    # Optional: Sample matches
     # -------------------------------------------------
 
-    if RANDOM_SAMPLE:
+    if RANDOM_SAMPLE is not None:
         random.seed(RANDOM_SEED)
         selected_match_ids = random.sample(match_ids, min(N_MATCHES, len(match_ids)))
     else:

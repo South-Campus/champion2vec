@@ -19,3 +19,8 @@ REGIONS_PKL_PATH = ARTIFACTS_DIR / "regions.pkl"
 
 CHAMPIONS_URL = "https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/champion.json"
 ITEM_URL = "https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/item.json"
+
+
+# Grammar version
+GRAMMAR_VERSION_V0 = "full_state_inventory"         
+GRAMMAR_VERSION_V1 = "full_state_no_inventory"    

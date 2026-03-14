@@ -1,5 +1,7 @@
 from champion2vec.utils import champion_id_to_name, item_id_to_name
 from champion2vec.map_utils import position_to_region
+from champion2vec.constants import GRAMMAR_VERSION_V0, GRAMMAR_VERSION_V1
+
 
 GOLD_BINS = [
     0, 50, 75, 150, 300, 600, 1000, 2000, 2500, 3500, float("inf")
@@ -52,7 +54,14 @@ def gold_to_bin(gold):
             return GOLD_BIN_LABELS[i]
     return GOLD_BIN_LABELS[-1]
 
-def player_events_to_text(game_df, participant_id, readable=False):
+def player_events_to_text(game_df, participant_id, readable=False, grammar_version=GRAMMAR_VERSION_V0):
+    if grammar_version == GRAMMAR_VERSION_V0:
+        keep_inventory = True
+    elif grammar_version == GRAMMAR_VERSION_V1:
+        keep_inventory = False
+    else:
+        raise ValueError(f"Unsupported grammar version: {grammar_version}")
+
     # takes timestamp sorted dataframe for a single game as input
     if readable:
         header = f"GAMESTART PID_{participant_id} championID_{champion_id_to_name(game_df.iloc[0]['championId_'+str(participant_id)])} gameID {game_df.iloc[0]['matchId']}\n"
@@ -62,10 +71,10 @@ def player_events_to_text(game_df, participant_id, readable=False):
     currentTime = None
     currentMinute = -1
     
-    
-    inventory = []
-    inventory_history = []
-    last_inventoy_action_time = -1
+    if keep_inventory:
+        inventory = []
+        inventory_history = []
+        last_inventoy_action_time = -1
 
     level = 1
     
@@ -87,15 +96,19 @@ def player_events_to_text(game_df, participant_id, readable=False):
             cs_jungle_bin = bin_jungle_cs(creepsJungle)  # <--- add this line
 
             text += f"MIN_{currentMinute}\n"
-            if readable:
-                inventory_str = " ".join([f"ITEM_{item_id_to_name(item)}" for item in inventory])
-            else:
-                inventory_str = " ".join([f"ITEM_{item}" for item in inventory])
+            if keep_inventory:
+                if readable:
+                    inventory_str = " ".join([f"ITEM_{item_id_to_name(item)}" for item in inventory])
+                else:
+                    inventory_str = " ".join([f"ITEM_{item}" for item in inventory])
             text += (
                 f"STATE LEVEL_{level} {playerPosition} "
                 f"{cs_lane_bin} {cs_jungle_bin} "
-                f"GOLD_{gold_bin} INVENTORY {inventory_str}\n"
+                f"GOLD_{gold_bin} "
             )
+            if keep_inventory:
+                text += f"INVENTORY {inventory_str}"
+            text += "\n"
 
         # EVENTS
         if row['participantId'] == participant_id:
@@ -110,38 +123,39 @@ def player_events_to_text(game_df, participant_id, readable=False):
             elif eventType == 'LEVEL_UP':
                 level = row['level']
                 line += f"TO_{level} "
-
+            
             # Inventory events
-            elif eventType == 'ITEM_PURCHASED' or eventType == 'ITEM_SOLD' or eventType == 'ITEM_DESTROYED':
-                itemId = row['itemId']
-                
-                if readable:
-                    line += f"ITEM_{item_id_to_name(itemId)} "
-                else:
-                    line += f"ITEM_{itemId} " 
+            elif keep_inventory:
+                if eventType == 'ITEM_PURCHASED' or eventType == 'ITEM_SOLD' or eventType == 'ITEM_DESTROYED':
+                    itemId = row['itemId']
+                    
+                    if readable:
+                        line += f"ITEM_{item_id_to_name(itemId)} "
+                    else:
+                        line += f"ITEM_{itemId} " 
 
-                if currentTime != last_inventoy_action_time:
-                    # save inventory state
-                    inventory_history.append(inventory.copy())
-                    last_inventoy_action_time = currentTime
+                    if currentTime != last_inventoy_action_time:
+                        # save inventory state
+                        inventory_history.append(inventory.copy())
+                        last_inventoy_action_time = currentTime
 
-                if eventType == 'ITEM_PURCHASED':
-                    inventory.append(itemId)
+                    if eventType == 'ITEM_PURCHASED':
+                        inventory.append(itemId)
 
-                elif eventType == 'ITEM_SOLD':
-                    if itemId in inventory:
-                        inventory.remove(itemId)
+                    elif eventType == 'ITEM_SOLD':
+                        if itemId in inventory:
+                            inventory.remove(itemId)
 
-                elif eventType == 'ITEM_DESTROYED':
-                    if itemId in inventory:
-                        inventory.remove(itemId)
+                    elif eventType == 'ITEM_DESTROYED':
+                        if itemId in inventory:
+                            inventory.remove(itemId)
 
-            elif eventType == 'ITEM_UNDO':
-                # undo can do multple actions, we are using inventory history for this reason
-                if len(inventory_history) > 0:
-                    previous = inventory_history.pop()
-                    inventory.clear()
-                    inventory.extend(previous)
+                elif eventType == 'ITEM_UNDO':
+                    # undo can do multple actions, we are using inventory history for this reason
+                    if len(inventory_history) > 0:
+                        previous = inventory_history.pop()
+                        inventory.clear()
+                        inventory.extend(previous)
 
             # Elite Monster events
             elif eventType == 'ELITE_MONSTER_KILL' or eventType == 'ELITE_MONSTER_ASSIST':

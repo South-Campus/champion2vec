@@ -3,11 +3,12 @@ name = "champion2vec"
 version = "0.1.0"
 description = "Large Language Modeling for LoL Events Data"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.14"
+
 dependencies = [
     "pandas",
     "numpy",
-    "datasets",
+    "datasets>=4.0.0",
     "duckdb",
     "huggingface-hub",
     "pyarrow",
@@ -38,3 +39,12 @@ packages = ["champion2vec"]
 
 [tool.uv]
 package = true
+
+# Tell uv to install PyTorch from CUDA 13 index
+[tool.uv.sources]
+torch = { index = "pytorch-cu130"}
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
