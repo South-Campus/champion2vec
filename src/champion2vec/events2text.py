@@ -1,6 +1,9 @@
 from champion2vec.utils import champion_id_to_name, item_id_to_name
 from champion2vec.map_utils import MID_ADDITIONS, position_to_region, ALL_REGION_TOKENS
-from champion2vec.constants import GRAMMAR_VERSION_V0, GRAMMAR_VERSION_V1
+
+# Grammar versions
+GRAMMAR_VERSION_V0 = "full_state_inventory"         
+GRAMMAR_VERSION_V1 = "full_state_no_inventory"    
 
 EVENT_TYPES = (
     'CHAMPION_KILL',
@@ -72,9 +75,13 @@ def gold_to_bin(gold):
 
 def player_events_to_text(game_df, participant_id, readable=False, grammar_version=GRAMMAR_VERSION_V0):
     if grammar_version == GRAMMAR_VERSION_V0:
-        keep_inventory = True
+        log_inventory = True
+        log_items = True
+        log_item_destroyed = True
     elif grammar_version == GRAMMAR_VERSION_V1:
-        keep_inventory = False
+        log_inventory = False
+        log_items = False
+        log_item_destroyed = False
     else:
         raise ValueError(f"Unsupported grammar version: {grammar_version}")
 
@@ -87,10 +94,9 @@ def player_events_to_text(game_df, participant_id, readable=False, grammar_versi
     currentTime = None
     currentMinute = -1
     
-    if keep_inventory:
-        inventory = []
-        inventory_history = []
-        last_inventoy_action_time = -1
+    inventory = []
+    inventory_history = []
+    last_inventoy_action_time = -1
 
     level = 1
     
@@ -112,17 +118,17 @@ def player_events_to_text(game_df, participant_id, readable=False, grammar_versi
             cs_jungle_bin = bin_jungle_cs(creepsJungle)  # <--- add this line
 
             text += f"MIN_{currentMinute}\n"
-            if keep_inventory:
-                if readable:
-                    inventory_str = " ".join([f"ITEM_{item_id_to_name(item)}" for item in inventory])
-                else:
-                    inventory_str = " ".join([f"ITEM_{item}" for item in inventory])
+
+            if readable:
+                inventory_str = " ".join([f"ITEM_{item_id_to_name(item)}" for item in inventory])
+            else:
+                inventory_str = " ".join([f"ITEM_{item}" for item in inventory])
             text += (
                 f"STATE LEVEL_{level} {playerPosition} "
                 f"{cs_lane_bin} {cs_jungle_bin} "
                 f"GOLD_{gold_bin} "
             )
-            if keep_inventory:
+            if log_inventory:
                 text += f"INVENTORY {inventory_str}"
             text += "\n"
 
@@ -130,8 +136,10 @@ def player_events_to_text(game_df, participant_id, readable=False, grammar_versi
         if row['participantId'] == participant_id:
             
             # event line
-            line = f"EVENT {eventType} "
+            if not(log_item_destroyed) and eventType == 'ITEM_DESTROYED':
+                continue
 
+            line = f"EVENT {eventType} "
 
             # Ward and Level events
             if eventType == 'WARD_PLACED' or eventType == 'WARD_KILL':
@@ -141,37 +149,37 @@ def player_events_to_text(game_df, participant_id, readable=False, grammar_versi
                 line += f"TO_{level} "
             
             # Inventory events
-            elif keep_inventory:
-                if eventType == 'ITEM_PURCHASED' or eventType == 'ITEM_SOLD' or eventType == 'ITEM_DESTROYED':
-                    itemId = row['itemId']
-                    
+            elif eventType == 'ITEM_PURCHASED' or eventType == 'ITEM_SOLD' or eventType == 'ITEM_DESTROYED':
+                itemId = row['itemId']
+                
+                if log_items:
                     if readable:
                         line += f"ITEM_{item_id_to_name(itemId)} "
                     else:
                         line += f"ITEM_{itemId} " 
 
-                    if currentTime != last_inventoy_action_time:
-                        # save inventory state
-                        inventory_history.append(inventory.copy())
-                        last_inventoy_action_time = currentTime
+                if currentTime != last_inventoy_action_time:
+                    # save inventory state
+                    inventory_history.append(inventory.copy())
+                    last_inventoy_action_time = currentTime
 
-                    if eventType == 'ITEM_PURCHASED':
-                        inventory.append(itemId)
+                if eventType == 'ITEM_PURCHASED':
+                    inventory.append(itemId)
 
-                    elif eventType == 'ITEM_SOLD':
-                        if itemId in inventory:
-                            inventory.remove(itemId)
+                elif eventType == 'ITEM_SOLD':
+                    if itemId in inventory:
+                        inventory.remove(itemId)
 
-                    elif eventType == 'ITEM_DESTROYED':
-                        if itemId in inventory:
-                            inventory.remove(itemId)
+                elif eventType == 'ITEM_DESTROYED':
+                    if itemId in inventory:
+                        inventory.remove(itemId)
 
-                elif eventType == 'ITEM_UNDO':
-                    # undo can do multple actions, we are using inventory history for this reason
-                    if len(inventory_history) > 0:
-                        previous = inventory_history.pop()
-                        inventory.clear()
-                        inventory.extend(previous)
+            elif eventType == 'ITEM_UNDO':
+                # undo can do multple actions, we are using inventory history for this reason
+                if len(inventory_history) > 0:
+                    previous = inventory_history.pop()
+                    inventory.clear()
+                    inventory.extend(previous)
 
             # Elite Monster events
             elif eventType == 'ELITE_MONSTER_KILL' or eventType == 'ELITE_MONSTER_ASSIST':
@@ -189,6 +197,7 @@ def player_events_to_text(game_df, participant_id, readable=False, grammar_versi
                 
             text += line + "\n"
 
+        # Death event 
         if eventType == 'CHAMPION_KILL' and row['victimId'] == participant_id:
             text += "EVENT DEATH "
             text += eventPosition

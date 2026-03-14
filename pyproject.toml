@@ -21,7 +21,7 @@ dependencies = [
     "mplcursors>=0.7",
     "nbformat>=4.2.0",
     "tokenizers>=0.22.1",
-    "transformers>=4.57.3",
+    "transformers==4.57.3",
     "torch>=2.9.1",
     "accelerate>=0.26.0",
     "tensorboard>=2.20.0",

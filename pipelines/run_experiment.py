@@ -24,12 +24,6 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Whitespace
 from tokenizers.processors import TemplateProcessing
 
-# Ensure local `src/` package imports work when running this script directly.
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
 from champion2vec.experiment_config import ExperimentConfig, load_config, compute_metrics
 import champion2vec.constants as const
 import logging

@@ -9,7 +9,6 @@ from tqdm import tqdm
 
 import champion2vec.constants as const
 import champion2vec.events2text as e2t
-from champion2vec.constants import GRAMMAR_VERSION_V0, GRAMMAR_VERSION_V1
 
 """
 How to run:
@@ -23,7 +22,7 @@ Example:
 """
 
 
-GRAMMAR_VERSION = GRAMMAR_VERSION_V1         # currently used one, this will be manual versioning for now.
+GRAMMAR_VERSION = e2t.GRAMMAR_VERSION_V0         # currently used one, this will be manual versioning for now.
 
 N_MATCHES = 100          # number of matches to process
 RANDOM_SAMPLE = False    # deterministic vs random sampling
@@ -43,6 +42,7 @@ def process_match(db_path_str, match_id):
             FROM events
             WHERE matchId = ?
               AND type IN {e2t.EVENT_TYPES}
+              AND NOT (type IN ('WARD_PLACED','WARD_KILL') AND wardType = 'UNDEFINED')          
               AND participantId IS NOT NULL
               AND participantId BETWEEN 1 AND 10
             ORDER BY timestamp ASC
@@ -197,9 +197,9 @@ def main():
         """).df()["itemId"]
     )
 
-    if GRAMMAR_VERSION == GRAMMAR_VERSION_V0:
+    if GRAMMAR_VERSION == e2t.GRAMMAR_VERSION_V0:
         vocab = e2t.build_vocab(champions=None, items=used_item_ids)
-    elif GRAMMAR_VERSION == GRAMMAR_VERSION_V1:
+    elif GRAMMAR_VERSION == e2t.GRAMMAR_VERSION_V1:
         vocab = e2t.build_vocab(champions=None, items=None)
     print(f"Vocabulary size: {len(vocab)} tokens")
 

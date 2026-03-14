@@ -6,7 +6,7 @@ data:
   seed: 42
 
 pretrain:
-  vocab: vocab_v0_full_state_inventory
+  vocab: vocab_full_state_inventory
   max_length: 1024  
   mlm_probability: 0.15
 
