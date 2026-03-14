@@ -1,7 +1,23 @@
 from champion2vec.utils import champion_id_to_name, item_id_to_name
-from champion2vec.map_utils import position_to_region
+from champion2vec.map_utils import MID_ADDITIONS, position_to_region, ALL_REGION_TOKENS
 from champion2vec.constants import GRAMMAR_VERSION_V0, GRAMMAR_VERSION_V1
 
+EVENT_TYPES = (
+    'CHAMPION_KILL',
+    'CHAMPION_ASSIST',
+    'ITEM_PURCHASED',
+    'ITEM_UNDO',
+    'ITEM_SOLD',
+    'ITEM_DESTROYED',
+    'LEVEL_UP',
+    'WARD_PLACED',
+    'WARD_KILL',
+    'ELITE_MONSTER_KILL',
+    'ELITE_MONSTER_ASSIST',
+    'TURRET_PLATE_DESTROYED',
+    'BUILDING_KILL',
+    'BUILDING_ASSIST'
+)
 
 GOLD_BINS = [
     0, 50, 75, 150, 300, 600, 1000, 2000, 2500, 3500, float("inf")
@@ -166,6 +182,8 @@ def player_events_to_text(game_df, participant_id, readable=False, grammar_versi
             elif eventType == 'CHAMPION_KILL' or eventType == 'CHAMPION_ASSIST':
                 line += f"PID_{row['victimId']} "
                 line += eventPosition
+            
+            # Remaining; Building Related Events
             else:
                 line += eventPosition
                 
@@ -178,3 +196,94 @@ def player_events_to_text(game_df, participant_id, readable=False, grammar_versi
 
     return (header, text)
 
+
+from champion2vec.utils import item_ids, champion_ids
+
+def build_vocab(items=item_ids, champions=champion_ids):
+    SPECIAL_TOKENS = ["[PAD]", "[UNK]", "[MASK]", "[CLS]", "[SEP]"]
+
+    tokens = set(SPECIAL_TOKENS)
+
+    # Core grammar tokens
+    tokens.update([
+        "GAMESTART",
+        "STATE",
+        "EVENT",
+        "INVENTORY",
+        "DEATH"
+    ])
+
+    # Minutes
+    max_minutes = 60
+    for m in range(max_minutes + 1):
+        tokens.add(f"MIN_{m}")
+
+    # Levels
+    for lvl in range(1, 19):
+        tokens.add(f"LEVEL_{lvl}")
+        tokens.add(f"TO_{lvl}")
+
+    # Participants
+    for pid in range(1, 11):
+        tokens.add(f"PID_{pid}")
+
+    # Gold bins
+    for label in GOLD_BIN_LABELS:
+        tokens.add(f"GOLD_{label}")
+
+    # Lane CS bins
+    tokens.add("CS_LANE_0")
+    tokens.add("CS_LANE_250_PLUS")
+    tokens.add("CS_LANE_UNKNOWN")
+
+    for lower in range(1, CS_LANE_MAX + 1, CS_LANE_BIN_SIZE):
+        upper = lower + CS_LANE_BIN_SIZE - 1
+        tokens.add(f"CS_LANE_{lower}_{upper}")
+
+    # Jungle CS bins
+    tokens.add("CS_JUNGLE_0")
+    tokens.add("CS_JUNGLE_250_PLUS")
+    tokens.add("CS_JUNGLE_UNKNOWN")
+
+    for lower in range(1, CS_JUNGLE_MAX + 1, CS_JUNGLE_BIN_SIZE):
+        upper = lower + CS_JUNGLE_BIN_SIZE - 1
+        tokens.add(f"CS_JUNGLE_{lower}_{upper}")
+
+    # Elite monsters
+    tokens.update([
+        "ATAKHAN",
+        "BARON_NASHOR",
+        "DRAGON",
+        "HORDE",
+        "RIFTHERALD"
+    ])
+
+    # Wards
+    tokens.update([
+        "BLUE_TRINKET",
+        "CONTROL_WARD",
+        "SIGHT_WARD",
+        "TEEMO_MUSHROOM",
+        "YELLOW_TRINKET",
+    ])
+
+    # Map Regions
+    tokens.update(ALL_REGION_TOKENS)
+
+    # Items
+    if items is not None:
+        tokens.update({f"ITEM_{i}" for i in items})
+
+    # Champions
+    if champions is not None:
+        tokens.update({f"championID_{c}" for c in champions})
+
+    # Event types
+    tokens.update(EVENT_TYPES)
+
+    # Convert to deterministic ordering
+    tokens = sorted(tokens)
+
+    vocab = {tok: idx for idx, tok in enumerate(tokens)}
+
+    return vocab

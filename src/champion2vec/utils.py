@@ -4,8 +4,8 @@ import champion2vec.constants as consts
 
 # Load Champion and Item Data
 
-data_items = requests.get(consts.ITEM_URL).json()
-item_data = data_items["data"]  # dict of items
+item_data = requests.get(consts.ITEM_URL).json()["data"]  # dict of items
+item_ids = {i for i in item_data.keys()}
 
 def item_id_to_name(item_id):
     item_id = str(item_id)
@@ -19,8 +19,8 @@ def item_name_to_id(item_name):
             return int(id_)
     return -1
 
-data_champions = requests.get(consts.CHAMPIONS_URL).json()
-champion_data = data_champions["data"]  # dict of champions
+champion_data = requests.get(consts.CHAMPIONS_URL).json()["data"]  # dict of champions
+champion_ids = {c["key"] for c in champion_data.values()}
 
 def champion_name_to_id(champion_name):
     for champ_id, champ_name in champion_id_to_name.items():
@@ -33,3 +33,6 @@ def champion_id_to_name(champion_id):
         if int(champ_info["key"]) == champion_id:
             return champ_name
     return "UNKNOWN CHAMPION"
+
+
+
