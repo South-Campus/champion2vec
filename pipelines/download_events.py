@@ -23,7 +23,13 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
 )
+
 logger = logging.getLogger(__name__)
+
+# silence other libraries
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("datasets").setLevel(logging.WARNING)
+logging.getLogger("huggingface_hub").setLevel(logging.WARNING)
 
 # -------------------------------------------------
 # Constants
@@ -39,7 +45,7 @@ VALID_SPLITS = [
 ]
 
 TABLE_NAME = "events"
-BATCH_SIZE = 10_000
+BATCH_SIZE = 50_000
 PROGRESS_TABLE = "ingestion_progress"
 
 # -------------------------------------------------
@@ -187,9 +193,8 @@ def ingest_split(con, split_name: str):
         if len(batch) >= BATCH_SIZE:
             table = pa.Table.from_pylist(batch)
             con.register("batch_table", table)
-            con.execute(
-                f"INSERT OR IGNORE INTO {TABLE_NAME} SELECT * FROM batch_table"
-            )
+            con.execute(f"INSERT OR IGNORE INTO {TABLE_NAME} SELECT * FROM batch_table")
+            con.unregister("batch_table")
             inserted += len(batch)
             batch.clear()
 

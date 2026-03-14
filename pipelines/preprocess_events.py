@@ -19,13 +19,13 @@ How to run:
     3. The processed results will be saved as a new 'player_text' table
        inside the same database file.
 Example:
-    uv run .\pipelines\preprocess_events.py --db test_region_americas_all_rows.duckdb
+    uv run ./pipelines/preprocess_events.py --db test_region_americas_all_rows.duckdb
 """
 
 
-GRAMMAR_VERSION = GRAMMAR_VERSION_V0         # currently used one, this will be manual versioning for now.
+GRAMMAR_VERSION = GRAMMAR_VERSION_V1         # currently used one, this will be manual versioning for now.
 
-N_MATCHES = 10          # number of matches to process
+N_MATCHES = 100          # number of matches to process
 RANDOM_SAMPLE = False    # deterministic vs random sampling
 RANDOM_SEED = 42
 
@@ -127,7 +127,7 @@ def main():
     # Optional: Sample matches
     # -------------------------------------------------
 
-    if RANDOM_SAMPLE is not None:
+    if RANDOM_SAMPLE:
         random.seed(RANDOM_SEED)
         selected_match_ids = random.sample(match_ids, min(N_MATCHES, len(match_ids)))
     else:
@@ -187,7 +187,7 @@ def main():
 
     print("Building vocabulary from player_text...")
     vocab_path = const.ARTIFACTS_DIR / f"vocab_{GRAMMAR_VERSION}.json"
-    
+
     # Get Used item IDs for vocab generation, there are way too many items in the game that are not used in regular games.
     used_item_ids = set(
         con.execute("""
