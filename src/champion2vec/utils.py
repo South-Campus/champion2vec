@@ -89,9 +89,9 @@ data_champions = requests.get(consts.CHAMPIONS_URL).json()
 champion_data = data_champions["data"]  # dict of champions
 
 def champion_name_to_id(champion_name):
-    for champ_id, champ_name in champion_id_to_name.items():
+    for champ_name, champ_info in champion_data.items():
         if champ_name.lower() == champion_name.lower():
-            return champ_id
+            return int(champ_info["key"])
     return -1
 
 def champion_id_to_name(champion_id):
@@ -99,3 +99,42 @@ def champion_id_to_name(champion_id):
         if int(champ_info["key"]) == champion_id:
             return champ_name
     return "UNKNOWN CHAMPION"
+
+
+def champion_id_to_tag(champion_id: int) -> list[str]:
+    """Return champion tags for a champion ID, or an empty list when missing."""
+    try:
+        champion_id = int(champion_id)
+    except (TypeError, ValueError):
+        return []
+
+    for champ_info in champion_data.values():
+        if int(champ_info["key"]) == champion_id:
+            tags = champ_info.get("tags", [])
+            return sorted(tags) if isinstance(tags, list) else []
+    return []
+
+
+# Participant ID → Position mapping (1–5 blue team, 6–10 red team; same order on both sides)
+_PARTICIPANT_POSITION = {
+    1: "Top Lane",
+    2: "Jungle",
+    3: "Mid Lane",
+    4: "ADC",
+    5: "Support",
+    6: "Top Lane",
+    7: "Jungle",
+    8: "Mid Lane",
+    9: "ADC",
+    10: "Support",
+}
+
+def participant_id_to_position(participant_id: int) -> str:
+    """Return the position name for a participant ID (1–10).
+
+    IDs 1–5 are the blue team and 6–10 are the red team;
+    the position order is identical on both sides (Top, Jungle, Mid, ADC, Support).
+
+    Returns "UNKNOWN POSITION" for IDs outside the expected range.
+    """
+    return _PARTICIPANT_POSITION.get(participant_id, "UNKNOWN POSITION")
