@@ -8,7 +8,7 @@ requires-python = ">=3.14"
 dependencies = [
     "pandas",
     "numpy",
-    "datasets>=4.0.0",
+    "datasets>=4.3.0",
     "duckdb",
     "huggingface-hub",
     "pyarrow",
@@ -27,6 +27,7 @@ dependencies = [
     "tensorboard>=2.20.0",
     "scikit-learn>=1.7.2",
     "pyyaml>=6.0.3",
+    "streamlit>=1.41.0",
 ]
 
 [build-system]
@@ -35,7 +36,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
-packages = ["champion2vec"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.uv]
 package = true

@@ -1,8 +1,6 @@
 import os
-import sys
 from typing import Optional, Callable
 import argparse
-from pathlib import Path
 import duckdb
 import torch
 import time

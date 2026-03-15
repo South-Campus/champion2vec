@@ -1,14 +1,17 @@
+import os
 from pathlib import Path
 
 # Directory paths
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path().expanduser().resolve()
 
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
-ARTIFACTS_DIR.mkdir(exist_ok=True)
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 
 DATA_DIR = PROJECT_ROOT / "data"
-DATA_DIR.mkdir(exist_ok=True)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+MODEL_DIR = PROJECT_ROOT / "artifacts" / "runs"
+MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
 DATASET_NAME = "gptilt/lol-ultimate-events-challenger-10m"
 

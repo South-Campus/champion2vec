@@ -7,8 +7,6 @@
 
 This project adapts player2vec-style masked language modeling to League of Legends in-game events. Using the public GPTilt "lol-ultimate-events-challenger-10m" dataset, we tokenize full per-champion match logs (kills, items, wards, monsters, etc.) into long sequences and train BERT/Longformer MLMs to reconstruct masked events. We then extract hidden-state embeddings to produce champion representations, cluster them, and visualize emergent play styles (roles, champion classes).
 
-Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa85mmKEZgGZQwpRJv7SsM/edit?gid=0#gid=0)
-
 ## Dataset
 
 - **GPTilt — 10M Enriched Events from 10K LoL Challenger Matches**  
@@ -25,21 +23,21 @@ Backlog: [Excel](https://docs.google.com/spreadsheets/d/1C5tFj23YjMj-3GHBDXovASa
 champion2vec/
 ├── src/champion2vec/          # Main package
 │   ├── __init__.py
+|   ├── clustering_utils.py    # Inference functions 
 │   ├── constants.py           # Package constants
 │   ├── regions_constants.py   # Region definitions
 │   ├── events2text.py         # Event to text conversion helpers
 │   ├── experiment_config.py   # Experiment configuration dataclasses
+|   ├── inference_config.py    # Inference configuration dataclasses
 │   ├── main.py                # Main entry point
 │   ├── utils.py               # DB connections, utility functions
 │   └── map_utils.py           # GridMapper, RegionManager
 ├── pipelines/
-│   ├── __init__.py
 │   ├── download_events.py     # Script to download events from HF
 │   ├── preprocess_events.py   # Script to preprocess events to text
 │   └── run_experiment.py      # Script to run training experiments
 ├── notebooks/
 │   ├── exploratory_data_analysis.ipynb  # Dataset exploration
-│   ├── riot_api.ipynb                   # Riot API interactions
 │   ├── events2text.ipynb                # Event to text conversion demo
 │   ├── preproccessing_analysis.ipynb    # Preprocessing analysis
 │   └── masked_language_modelling.ipynb  # MLM training notebook
@@ -54,6 +52,8 @@ champion2vec/
 ├── artifacts/                  # Region artifacts 
 ├── data/                       # Data files (DuckDB databases)
 ├── notes/                      # Notes for project tracking (developer use)
+├── streamlit/                  
+│   └── cluster_analysis_app.py             # Interactive streamlit app for clustering analysis
 ├── pyproject.toml
 ├── README.md
 └── .gitignore
@@ -101,14 +101,14 @@ Start with the [`notebooks/exploratory_data_analysis.ipynb`](notebooks/explorato
 
 This notebook inspects streams a split of the original dataset and explores fields. Necessary text preprocessing steps for sequence generation are decided after these analyses.
 
-#### Riot API
-The [`notebooks/riot_api.ipynb`](notebooks/riot_api.ipynb) notebook shows Riot Games API integration for additional data. (for developers)
-
 #### Events2Text
 The [`notebooks/events2text.ipynb`](notebooks/events2text.ipynb) notebook demonstrates event to text conversion for model input. Refer to this notebook to see how sequences will look like.
 
 #### Masked Language Modelling
 The [`notebooks/masked_language_modelling.ipynb`](notebooks/masked_language_modelling.ipynb) notebook covers MLM training and evaluation. (for developers)
+
+#### Clustering Analysis
+The [`notebooks/cluster_analysis.ipynb`](notebooks/cluster_analysis.ipynb) notebook is for clustering analysis using trained models. Hidden states from language models are extracted and pooled for creating one vector embedding per champion. Then, several clustering methods are implemented for visualization. An interactive streamlit app is built for better user experience.
 
 ## Pipeline
 
@@ -137,16 +137,14 @@ Experiment configs are in `experiments/configs/`. Training logs are in `experime
 
 For detailed instructions on using experiments, refer to the [Modeling Documentation](docs/modeling.md).
 
+#### Cluster Explorer (Streamlit)
+To launch the interactive clustering app:
+```bash
+uv run --no-editable streamlit run streamlit/cluster_analysis_app.py
+```
+Using `--no-editable` ensures the local `champion2vec` package is installed as a regular package for the app runtime.
+
 ## Configuration
-
-### Region Configuration (`src/champion2vec/map_utils.py`)
-
-Customize map regions by modifying:
-- `BASE_AND_LANES` - Base areas and lane definitions
-- `MID_ADDITIONS` - Additional mid lane cells
-- `TOP_RIVER_BOX` / `BOT_RIVER_BOX` - River area boundaries
-- `RIVER_BAND_WIDTH` / `MID_BAND_WIDTH` - Band widths for region assignment
-- `REGIONS_PKL_PATH` - Path to saved region model
 
 ### Language Model Arguments (`experiments/configs/`)
 
@@ -156,5 +154,12 @@ Customize map regions by modifying:
 - `model` - Change the model and related architectural setup
 - `train` - Change or add training arguments
 
+### Inference Arguments (`src/champion2vec/inference_config.py`)
+
+- `db_path`- Selection of sample dataset
+- `model_path` - Selection of model for inference
+- `pca_components` - PCA dim for reduction
+- `tsne_components` - t-SNE dim for visualization
+- `gmm_components` - # of clusters 
 
 
