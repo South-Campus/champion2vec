@@ -51,6 +51,16 @@ MID_ADDITIONS = {
     "RED_MID": [(20, 20), (20, 21), (21, 20)],
 }
 
+# All region tokens (for vocab building) events2text.py will use this to build vocab, not used in this file.
+ALL_REGION_TOKENS = set(BASE_AND_LANES) | set(MID_ADDITIONS) | {
+    "RIVER_TOP",
+    "RIVER_BOT",
+    "BLUE_JUNGLE_BOT",
+    "BLUE_JUNGLE_TOP",
+    "RED_JUNGLE_BOT",
+    "RED_JUNGLE_TOP",
+}
+
 TOP_RIVER_BOX = {"x_min": 0, "x_max": 29, "y_min": 0, "y_max": 29}
 BOT_RIVER_BOX = {"x_min": 0, "x_max": 29, "y_min": 0, "y_max": 29}
 

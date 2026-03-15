@@ -1,18 +1,17 @@
 data:
   db_path: data/test_region_americas_all_rows.duckdb
   table: player_text
+  grammar_version: full_state_inventory
   text_col: text
   test_size: 0.1
   seed: 42
 
 pretrain:
-  vocab: vocab_v0_full_state_inventory
   max_length: 1024  
   mlm_probability: 0.15
 
 model:
   model_type: bert
-  max_position_embeddings: 1024
   hidden_size: 128
   num_hidden_layers: 2 
   num_attention_heads: 2
@@ -21,7 +20,7 @@ model:
 train:
   output_dir: ./artifacts/runs/bert_small_len1024
   overwrite_output_dir: false
-  num_train_epochs: 5 # 100 epochs in the paper, we change it for testing
+  num_train_epochs: 15   # 100 epochs in the paper, we change it for testing
   per_device_train_batch_size: 4
   per_device_eval_batch_size: 8
   gradient_accumulation_steps: 4

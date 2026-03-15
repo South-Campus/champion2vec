@@ -1,77 +1,11 @@
-from datasets import load_dataset
-import duckdb
-import pyarrow as pa
-import os
-from tqdm import tqdm
 import requests
 import champion2vec.constants as consts
 
 
-# used in notebooks for fast loading dataset with different columns
-def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_000_000, batch_size=100_000):
-
-    if name is not None:
-        db_path = consts.DATA_DIR / (name + ".duckdb")
-    else:
-        db_path = consts.DATA_DIR / (split + "_" + str(len(cols) if cols is not None else "all") + "_" + str(rows) + ".duckdb")
-    
-    ds = load_dataset(
-        "gptilt/lol-ultimate-events-challenger-10m",
-        name="events",
-        split=split,
-        streaming=True
-    )
-
-    if cols is not None:
-        ds = ds.select_columns(cols)
-        
-    con = duckdb.connect(db_path)
-    if con.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'events'").fetchone()[0] > 0:
-        print("Warning: 'events' table already exists in the database. Operation aborted.")
-        con.close()
-        return db_path
-
-    batch = []
-    inserted = 0
-    created = False
-
-    for idx, item in tqdm(enumerate(ds), ncols = rows, desc="Loading data into DuckDB"):
-        if idx >= rows:
-            break
-        batch.append(item)
-
-        if len(batch) >= batch_size:
-            table = pa.Table.from_pylist(batch)
-            con.register("batch_table", table)
-            if not created:
-                con.execute("CREATE TABLE events AS SELECT * FROM batch_table")
-                created = True
-                print(f"Created a batch of events with {len(batch)} rows.")
-            else:
-                con.execute("INSERT INTO events SELECT * FROM batch_table")
-                print(f"Inserted a batch of events with {len(batch)} rows.")
-            inserted += len(batch)
-            batch = []
-
-    if batch:
-        table = pa.Table.from_pylist(batch)
-        con.register("batch_table", table)
-        if not created:
-            con.execute("CREATE TABLE events AS SELECT * FROM batch_table")
-            print(f"Created a batch of events with {len(batch)} rows.")
-        else:
-            con.execute("INSERT INTO events SELECT * FROM batch_table")
-            print(f"Inserted a batch of events with {len(batch)} rows.")
-        inserted += len(batch)
-
-    con.close()
-    print(f"Finished loading events table with {inserted} rows.")
-    return db_path
-
 # Load Champion and Item Data
 
-data_items = requests.get(consts.ITEM_URL).json()
-item_data = data_items["data"]  # dict of items
+item_data = requests.get(consts.ITEM_URL).json()["data"]  # dict of items
+item_ids = {i for i in item_data.keys()}
 
 def item_id_to_name(item_id):
     item_id = str(item_id)
@@ -85,8 +19,8 @@ def item_name_to_id(item_name):
             return int(id_)
     return -1
 
-data_champions = requests.get(consts.CHAMPIONS_URL).json()
-champion_data = data_champions["data"]  # dict of champions
+champion_data = requests.get(consts.CHAMPIONS_URL).json()["data"]  # dict of champions
+champion_ids = {c["key"] for c in champion_data.values()}
 
 def champion_name_to_id(champion_name):
     for champ_name, champ_info in champion_data.items():

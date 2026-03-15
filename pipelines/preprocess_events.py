@@ -18,33 +18,15 @@ How to run:
     3. The processed results will be saved as a new 'player_text' table
        inside the same database file.
 Example:
-    uv run preprocess_events.py --db test_region_americas.duckdb
+    uv run ./pipelines/preprocess_events.py --db test_region_americas_all_rows.duckdb
 """
 
 
-GRAMMAR_VERSION = "v0_full_state_inventory"
+GRAMMAR_VERSION = e2t.GRAMMAR_VERSION_V1         # currently used one, this will be manual versioning for now.
 
 N_MATCHES = 100          # number of matches to process
-RANDOM_SAMPLE = True    # deterministic vs random sampling
+RANDOM_SAMPLE = False    # deterministic vs random sampling
 RANDOM_SEED = 42
-
-
-EVENT_TYPES = (
-    'CHAMPION_KILL',
-    'CHAMPION_ASSIST',
-    'ITEM_PURCHASED',
-    'ITEM_UNDO',
-    'ITEM_SOLD',
-    'ITEM_DESTROYED',
-    'LEVEL_UP',
-    'WARD_PLACED',
-    'WARD_KILL',
-    'ELITE_MONSTER_KILL',
-    'ELITE_MONSTER_ASSIST',
-    'TURRET_PLATE_DESTROYED',
-    'BUILDING_KILL',
-    'BUILDING_ASSIST'
-)
 
 
 def process_match(db_path_str, match_id):
@@ -59,9 +41,10 @@ def process_match(db_path_str, match_id):
             SELECT *
             FROM events
             WHERE matchId = ?
-              AND type IN {EVENT_TYPES}
+              AND type IN {e2t.EVENT_TYPES}
+              AND NOT (type IN ('WARD_PLACED','WARD_KILL') AND wardType = 'UNDEFINED')          
               AND participantId IS NOT NULL
-              AND participantId != 0
+              AND participantId BETWEEN 1 AND 10
             ORDER BY timestamp ASC
         """, [match_id]).df()
 
@@ -72,7 +55,7 @@ def process_match(db_path_str, match_id):
         rows = []
         for pid in participants:
             try:
-                header, text = e2t.player_events_to_text(game, pid)
+                header, text = e2t.player_events_to_text(game, pid, grammar_version=GRAMMAR_VERSION)
             except Exception as e:
                 print(f"[WARN] Failed match {match_id}, pid {pid}: {e}")
                 continue
@@ -86,45 +69,6 @@ def process_match(db_path_str, match_id):
         return rows
     finally:
         con.close()
-
-
-def build_vocab(con, grammar_version, vocab_path):
-    """
-    Incrementally build vocabulary: load existing vocab (if any),
-    scan player_text for new words, and append them with new IDs.
-    Existing token IDs are never changed.
-    """
-    SPECIAL_TOKENS = ["[PAD]", "[UNK]", "[MASK]", "[CLS]", "[SEP]"]
-
-    # Load existing vocab or start with special tokens
-    if vocab_path.exists():
-        with open(vocab_path, "r") as f:
-            vocab = json.load(f)
-        print(f"Loaded existing vocab with {len(vocab)} tokens from {vocab_path}")
-    else:
-        vocab = {tok: idx for idx, tok in enumerate(SPECIAL_TOKENS)}
-
-    rows = con.execute(
-        "SELECT header, text FROM player_text WHERE grammar_version = ?",
-        [grammar_version],
-    ).fetchall()
-
-    new_count = 0
-    words = set()
-    for header, text in rows:
-        if header:
-            words.update(header.split())
-        if text:
-            words.update(text.split())
-
-    for word in sorted(words):
-        if word not in vocab:
-            vocab[word] = len(vocab)
-            new_count += 1
-
-    print(f"Added {new_count} new tokens to vocabulary.")
-    return vocab
-
 
 def main():
     parser = argparse.ArgumentParser()
@@ -159,36 +103,28 @@ def main():
     """)
 
     # -------------------------------------------------
-    # Fetch match IDs with duration >= 15 minutes
+    # Fetch match IDs with duration between 15 and 60 minutes
     # -------------------------------------------------
 
-    print("Fetching match IDs (duration >= 15 min)...")
+    print("Fetching match IDs (duration 15 to 60 min)...")
     match_ids = con.execute("""
-        WITH ts AS (
+        WITH match_durations AS (
             SELECT
                 matchId,
-                gameStartTimestamp,
-                timestamp/1000 AS timestamp_in_seconds
+                (MAX(timestamp) - MIN(timestamp)) / 60000.0 AS duration_minutes
             FROM events
-        ),
-        match_durations AS (
-            SELECT
-                matchId,
-                gameStartTimestamp,
-                (MAX(timestamp_in_seconds) - MIN(timestamp_in_seconds))/60 AS calculated_duration_mins
-            FROM ts
-            GROUP BY matchId, gameStartTimestamp
+            GROUP BY matchId
         )
         SELECT DISTINCT matchId
         FROM match_durations
-        WHERE calculated_duration_mins >= 15
+        WHERE duration_minutes BETWEEN 15 AND 60
         ORDER BY matchId
     """).df()["matchId"].tolist()
 
-    print(f"Found {len(match_ids)} matches (>= 15 min).")
+    print(f"Found {len(match_ids)} matches (15 to 60 min).")
 
     # -------------------------------------------------
-    # Sample matches
+    # Optional: Sample matches
     # -------------------------------------------------
 
     if RANDOM_SAMPLE:
@@ -250,29 +186,29 @@ def main():
     # -------------------------------------------------
 
     print("Building vocabulary from player_text...")
-    artifacts_dir = const.DATA_DIR.parent / "artifacts"
-    artifacts_dir.mkdir(parents=True, exist_ok=True)
-    vocab_path = artifacts_dir / f"vocab_{GRAMMAR_VERSION}.json"
+    vocab_path = const.ARTIFACTS_DIR / f"vocab_{GRAMMAR_VERSION}.json"
 
-    vocab = build_vocab(con, GRAMMAR_VERSION, vocab_path)
+    # Get Used item IDs for vocab generation, there are way too many items in the game that are not used in regular games.
+    used_item_ids = set(
+        con.execute("""
+            SELECT DISTINCT itemId
+            FROM events
+            WHERE itemId IS NOT NULL
+        """).df()["itemId"]
+    )
+
+    if GRAMMAR_VERSION == e2t.GRAMMAR_VERSION_V0:
+        vocab = e2t.build_vocab(champions=None, items=used_item_ids)
+    elif GRAMMAR_VERSION == e2t.GRAMMAR_VERSION_V1:
+        vocab = e2t.build_vocab(champions=None, items=None)
     print(f"Vocabulary size: {len(vocab)} tokens")
 
     with open(vocab_path, "w") as f:
         json.dump(vocab, f, indent=2)
     print(f"Vocabulary saved to {vocab_path}")
 
-    # -------------------------------------------------
-    # Export player_text to Parquet
-    # -------------------------------------------------
 
-    parquet_path = artifacts_dir / f"player_text_{GRAMMAR_VERSION}.parquet"
-    con.execute(f"""
-        COPY (
-            SELECT * FROM player_text WHERE grammar_version = ?
-        ) TO '{parquet_path}' (FORMAT PARQUET)
-    """, [GRAMMAR_VERSION])
-    print(f"Parquet copy saved to {parquet_path}")
-
+    # Close connection at the end
     con.close()
     print(f"Done. 'player_text' table written to {db_path}")
 

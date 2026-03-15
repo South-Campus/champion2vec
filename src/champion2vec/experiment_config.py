@@ -13,13 +13,13 @@ ModelType = Literal["longformer", "bert"]
 class DataConfig:
     db_path: str
     table: str 
+    grammar_version: str
     text_col: str 
     test_size: float 
     seed: int = 42
 
 @dataclass
 class PretrainConfig:
-    vocab: str  # name of the vocabulary file (without .json extension)
     max_length: int         
     mlm_probability: float 
 
@@ -30,7 +30,6 @@ class ModelConfig:
     hidden_size: int
     num_attention_heads: int
     hidden_dropout_prob: Optional[float] = None
-    max_position_embeddings: Optional[int] = None
     attention_probs_dropout_prob: Optional[float] = None
     attention_window: Optional[list[int]] = None
 

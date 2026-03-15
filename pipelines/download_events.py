@@ -20,7 +20,13 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
 )
+
 logger = logging.getLogger(__name__)
+
+# silence other libraries
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("datasets").setLevel(logging.WARNING)
+logging.getLogger("huggingface_hub").setLevel(logging.WARNING)
 
 # -------------------------------------------------
 # Constants
@@ -36,7 +42,7 @@ VALID_SPLITS = [
 ]
 
 TABLE_NAME = "events"
-BATCH_SIZE = 10_000
+BATCH_SIZE = 50_000
 PROGRESS_TABLE = "ingestion_progress"
 
 # -------------------------------------------------
@@ -53,15 +59,10 @@ TEXT_COLS = ["matchId", "type", "monsterType", "wardType"]
 
 INT_COLS = ["timestamp", "eventId", "itemId", "participantId", "victimId", "level", "positionX", "positionY"] + positions + minion_killed + championIds + currentGolds
 
-INT64_COLS = ["gameStartTimestamp"] 
-
-COLS = TEXT_COLS + INT_COLS + INT64_COLS
-
+COLS = TEXT_COLS + INT_COLS
 def duckdb_type(col: str) -> str:
     if col in TEXT_COLS:
         return "TEXT"
-    elif col in INT64_COLS:
-        return "BIGINT"
     return "INTEGER"
 
 columns_sql = ",\n    ".join(
@@ -189,9 +190,8 @@ def ingest_split(con, split_name: str):
         if len(batch) >= BATCH_SIZE:
             table = pa.Table.from_pylist(batch)
             con.register("batch_table", table)
-            con.execute(
-                f"INSERT OR IGNORE INTO {TABLE_NAME} SELECT * FROM batch_table"
-            )
+            con.execute(f"INSERT OR IGNORE INTO {TABLE_NAME} SELECT * FROM batch_table")
+            con.unregister("batch_table")
             inserted += len(batch)
             batch.clear()
 
@@ -218,26 +218,16 @@ def ingest_split(con, split_name: str):
 # Main pipeline
 # -------------------------------------------------
 
-def get_db_path(split_name: str) -> Path:
-    """Generate DuckDB path for a single split."""
-    return DATA_DIR / f"{split_name}_all_rows.duckdb"
-
-
-def get_parquet_path(split_name: str) -> Path:
-    """Generate Parquet path for a single split."""
-    return DATA_DIR / "parquet" / f"{split_name}_all_rows.parquet"
-
-
-def export_to_parquet(con: duckdb.DuckDBPyConnection, parquet_path: Path):
-    """Export the events table to a Parquet file."""
-    parquet_path.parent.mkdir(parents=True, exist_ok=True)
-    logger.info(f"\nExporting '{TABLE_NAME}' to Parquet: {parquet_path}")
-    con.execute(f"""
-        COPY (SELECT * FROM {TABLE_NAME})
-        TO '{parquet_path}'
-        (FORMAT PARQUET, COMPRESSION ZSTD)
-    """)
-    logger.info(f"Parquet export done: {parquet_path}")
+def get_db_path(splits: list[str]) -> str:
+    """Generate DB path based on splits being downloaded."""
+    if set(splits) == set(VALID_SPLITS):
+        return DATA_DIR / "all_regions_all_rows.duckdb"
+    
+    if len(splits) == 1:
+        return DATA_DIR / f"{splits[0]}_all_rows.duckdb"
+    else:       # This shouldn't happen since parser only takes one split or all
+        splits_str = "_".join(sorted(splits))
+        return DATA_DIR / f"{splits_str}_all_rows.duckdb"
 
 
 def main():
@@ -264,12 +254,8 @@ def main():
 
     logger.info(f"Splits to download: {splits}")
 
-    for split in splits:
-        db_path = get_db_path(split)
-        parquet_path = get_parquet_path(split)
-        logger.info(f"\n=== Target split: {split} ===")
-        logger.info(f"DuckDB path:  {db_path}")
-        logger.info(f"Parquet path: {parquet_path}")
+    db_path = get_db_path(splits)
+    logger.info(f"DuckDB path:  {db_path}")
 
         con = duckdb.connect(str(db_path))
 
@@ -290,19 +276,10 @@ def main():
 
         ingest_split(con, split)
 
-        # -------------------------------------------------
-        # Export to Parquet as a local backup
-        # -------------------------------------------------
-        export_to_parquet(con, parquet_path)
-        con.close()
-
-        logger.info(f"Completed split: {split}")
-        logger.info(f"DuckDB path:  {db_path}")
-        logger.info(f"Parquet path: {parquet_path}")
-        logger.info(f"DuckDB table: {TABLE_NAME}")
-
-    logger.info("All requested splits ingested successfully.")
-
+    con.close()
+    logger.info("All splits ingested successfully.")
+    logger.info(f"DuckDB path:  {db_path}")
+    logger.info(f"DuckDB table: {TABLE_NAME}")
 
 if __name__ == "__main__":
     main()

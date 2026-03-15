@@ -1,5 +1,26 @@
 from champion2vec.utils import champion_id_to_name, item_id_to_name
-from champion2vec.map_utils import position_to_region
+from champion2vec.map_utils import MID_ADDITIONS, position_to_region, ALL_REGION_TOKENS
+
+# Grammar versions
+GRAMMAR_VERSION_V0 = "full_state_inventory"         
+GRAMMAR_VERSION_V1 = "full_state_no_inventory"    
+
+EVENT_TYPES = (
+    'CHAMPION_KILL',
+    'CHAMPION_ASSIST',
+    'ITEM_PURCHASED',
+    'ITEM_UNDO',
+    'ITEM_SOLD',
+    'ITEM_DESTROYED',
+    'LEVEL_UP',
+    'WARD_PLACED',
+    'WARD_KILL',
+    'ELITE_MONSTER_KILL',
+    'ELITE_MONSTER_ASSIST',
+    'TURRET_PLATE_DESTROYED',
+    'BUILDING_KILL',
+    'BUILDING_ASSIST'
+)
 
 GOLD_BINS = [
     0, 50, 75, 150, 300, 600, 1000, 2000, 2500, 3500, float("inf")
@@ -52,7 +73,18 @@ def gold_to_bin(gold):
             return GOLD_BIN_LABELS[i]
     return GOLD_BIN_LABELS[-1]
 
-def player_events_to_text(game_df, participant_id, readable=False):
+def player_events_to_text(game_df, participant_id, readable=False, grammar_version=GRAMMAR_VERSION_V0):
+    if grammar_version == GRAMMAR_VERSION_V0:
+        log_inventory = True
+        log_items = True
+        log_item_destroyed = True
+    elif grammar_version == GRAMMAR_VERSION_V1:
+        log_inventory = False
+        log_items = False
+        log_item_destroyed = False
+    else:
+        raise ValueError(f"Unsupported grammar version: {grammar_version}")
+
     # takes timestamp sorted dataframe for a single game as input
     if readable:
         header = f"GAMESTART PID_{participant_id} championID_{champion_id_to_name(game_df.iloc[0]['championId_'+str(participant_id)])} gameID {game_df.iloc[0]['matchId']}\n"
@@ -61,7 +93,6 @@ def player_events_to_text(game_df, participant_id, readable=False):
     text = ""
     currentTime = None
     currentMinute = -1
-    
     
     inventory = []
     inventory_history = []
@@ -87,6 +118,7 @@ def player_events_to_text(game_df, participant_id, readable=False):
             cs_jungle_bin = bin_jungle_cs(creepsJungle)  # <--- add this line
 
             text += f"MIN_{currentMinute}\n"
+
             if readable:
                 inventory_str = " ".join([f"ITEM_{item_id_to_name(item)}" for item in inventory])
             else:
@@ -94,15 +126,20 @@ def player_events_to_text(game_df, participant_id, readable=False):
             text += (
                 f"STATE LEVEL_{level} {playerPosition} "
                 f"{cs_lane_bin} {cs_jungle_bin} "
-                f"GOLD_{gold_bin} INVENTORY {inventory_str}\n"
+                f"GOLD_{gold_bin} "
             )
+            if log_inventory:
+                text += f"INVENTORY {inventory_str}"
+            text += "\n"
 
         # EVENTS
         if row['participantId'] == participant_id:
             
             # event line
-            line = f"EVENT {eventType} "
+            if not(log_item_destroyed) and eventType == 'ITEM_DESTROYED':
+                continue
 
+            line = f"EVENT {eventType} "
 
             # Ward and Level events
             if eventType == 'WARD_PLACED' or eventType == 'WARD_KILL':
@@ -110,15 +147,16 @@ def player_events_to_text(game_df, participant_id, readable=False):
             elif eventType == 'LEVEL_UP':
                 level = row['level']
                 line += f"TO_{level} "
-
+            
             # Inventory events
             elif eventType == 'ITEM_PURCHASED' or eventType == 'ITEM_SOLD' or eventType == 'ITEM_DESTROYED':
                 itemId = row['itemId']
                 
-                if readable:
-                    line += f"ITEM_{item_id_to_name(itemId)} "
-                else:
-                    line += f"ITEM_{itemId} " 
+                if log_items:
+                    if readable:
+                        line += f"ITEM_{item_id_to_name(itemId)} "
+                    else:
+                        line += f"ITEM_{itemId} " 
 
                 if currentTime != last_inventoy_action_time:
                     # save inventory state
@@ -152,11 +190,14 @@ def player_events_to_text(game_df, participant_id, readable=False):
             elif eventType == 'CHAMPION_KILL' or eventType == 'CHAMPION_ASSIST':
                 line += f"PID_{row['victimId']} "
                 line += eventPosition
+            
+            # Remaining; Building Related Events
             else:
                 line += eventPosition
                 
             text += line + "\n"
 
+        # Death event 
         if eventType == 'CHAMPION_KILL' and row['victimId'] == participant_id:
             text += "EVENT DEATH "
             text += eventPosition
@@ -164,3 +205,94 @@ def player_events_to_text(game_df, participant_id, readable=False):
 
     return (header, text)
 
+
+from champion2vec.utils import item_ids, champion_ids
+
+def build_vocab(items=item_ids, champions=champion_ids):
+    SPECIAL_TOKENS = ["[PAD]", "[UNK]", "[MASK]", "[CLS]", "[SEP]"]
+
+    tokens = set(SPECIAL_TOKENS)
+
+    # Core grammar tokens
+    tokens.update([
+        "GAMESTART",
+        "STATE",
+        "EVENT",
+        "INVENTORY",
+        "DEATH"
+    ])
+
+    # Minutes
+    max_minutes = 60
+    for m in range(max_minutes + 1):
+        tokens.add(f"MIN_{m}")
+
+    # Levels
+    for lvl in range(1, 19):
+        tokens.add(f"LEVEL_{lvl}")
+        tokens.add(f"TO_{lvl}")
+
+    # Participants
+    for pid in range(1, 11):
+        tokens.add(f"PID_{pid}")
+
+    # Gold bins
+    for label in GOLD_BIN_LABELS:
+        tokens.add(f"GOLD_{label}")
+
+    # Lane CS bins
+    tokens.add("CS_LANE_0")
+    tokens.add("CS_LANE_250_PLUS")
+    tokens.add("CS_LANE_UNKNOWN")
+
+    for lower in range(1, CS_LANE_MAX + 1, CS_LANE_BIN_SIZE):
+        upper = lower + CS_LANE_BIN_SIZE - 1
+        tokens.add(f"CS_LANE_{lower}_{upper}")
+
+    # Jungle CS bins
+    tokens.add("CS_JUNGLE_0")
+    tokens.add("CS_JUNGLE_250_PLUS")
+    tokens.add("CS_JUNGLE_UNKNOWN")
+
+    for lower in range(1, CS_JUNGLE_MAX + 1, CS_JUNGLE_BIN_SIZE):
+        upper = lower + CS_JUNGLE_BIN_SIZE - 1
+        tokens.add(f"CS_JUNGLE_{lower}_{upper}")
+
+    # Elite monsters
+    tokens.update([
+        "ATAKHAN",
+        "BARON_NASHOR",
+        "DRAGON",
+        "HORDE",
+        "RIFTHERALD"
+    ])
+
+    # Wards
+    tokens.update([
+        "BLUE_TRINKET",
+        "CONTROL_WARD",
+        "SIGHT_WARD",
+        "TEEMO_MUSHROOM",
+        "YELLOW_TRINKET",
+    ])
+
+    # Map Regions
+    tokens.update(ALL_REGION_TOKENS)
+
+    # Items
+    if items is not None:
+        tokens.update({f"ITEM_{i}" for i in items})
+
+    # Champions
+    if champions is not None:
+        tokens.update({f"championID_{c}" for c in champions})
+
+    # Event types
+    tokens.update(EVENT_TYPES)
+
+    # Convert to deterministic ordering
+    tokens = sorted(tokens)
+
+    vocab = {tok: idx for idx, tok in enumerate(tokens)}
+
+    return vocab
