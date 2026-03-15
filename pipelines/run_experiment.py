@@ -26,6 +26,17 @@ from champion2vec.experiment_config import ExperimentConfig, load_config, comput
 import champion2vec.constants as const
 import logging
 
+"""
+How to run:
+    1. Ensure you have a DuckDB file with player_text data in your data directory.
+    2. Make sure the config file is set up correctly model.yaml
+    2. Run the script from the command line, specifying the database filename:
+        uv run pipelines/run_experiment.py --config model.yaml
+    4. 
+Example:
+    uv run pipelines/run_experiment.py --config bert_small.yaml
+"""
+
 logger = logging.getLogger(__name__)
 
 def _format_log_items(logs: dict) -> str:
@@ -402,10 +413,6 @@ def run_one_experiment(
     con.close()
 
     return trainer
-"""
-Example:
-    uv run pipelines/run_experiment.py --config bert_small.yaml
-"""
 
 def main():
     p = argparse.ArgumentParser()    

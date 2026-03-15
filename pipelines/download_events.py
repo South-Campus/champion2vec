@@ -1,5 +1,8 @@
 # pipelines/download_events.py
 """
+Pipeline to download all data and store into a DuckDB database.
+To download all the dataset takes 3 hours to run (50 Mbps download speed) and results in a ~1.4 GB DuckDB file.
+
 Usage:
     uv run pipelines/download_events.py --all                         # Download all splits
     uv run pipelines/download_events.py --split test_region_americas  # Download specific split
@@ -257,23 +260,24 @@ def main():
     db_path = get_db_path(splits)
     logger.info(f"DuckDB path:  {db_path}")
 
-        con = duckdb.connect(str(db_path))
+    con = duckdb.connect(str(db_path))
 
-        if args.fresh:
-            logger.info("--fresh flag set: dropping existing tables")
-            con.execute(f"DROP TABLE IF EXISTS {TABLE_NAME}")
-            con.execute(f"DROP TABLE IF EXISTS {PROGRESS_TABLE}")
+    if args.fresh:
+        logger.info("--fresh flag set: dropping existing tables")
+        con.execute(f"DROP TABLE IF EXISTS {TABLE_NAME}")
+        con.execute(f"DROP TABLE IF EXISTS {PROGRESS_TABLE}")
 
-        ensure_events_table(con)
+    ensure_events_table(con)
 
-        # Log existing progress for visibility
-        existing = con.execute(f"SELECT split, rows_ingested, completed FROM {PROGRESS_TABLE}").fetchall()
-        if existing:
-            logger.info("Existing ingestion progress found:")
-            for split_name, rows, done in existing:
-                status = "COMPLETED" if done else "IN PROGRESS"
-                logger.info(f"  {split_name}: {rows} rows [{status}]")
+    # Log existing progress for visibility
+    existing = con.execute(f"SELECT split, rows_ingested, completed FROM {PROGRESS_TABLE}").fetchall()
+    if existing:
+        logger.info("Existing ingestion progress found:")
+        for split, rows, done in existing:
+            status = "COMPLETED" if done else "IN PROGRESS"
+            logger.info(f"  {split}: {rows} rows [{status}]")
 
+    for split in splits:
         ingest_split(con, split)
 
     con.close()
