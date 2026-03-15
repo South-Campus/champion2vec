@@ -1,8 +1,5 @@
 # pipelines/download_events.py
 """
-Pipeline to download all data and store into a DuckDB database.
-To download all the dataset takes 3 hours to run (50 Mbps download speed) and results in a ~1.4 GB DuckDB file.
-
 Usage:
     uv run pipelines/download_events.py --all                         # Download all splits
     uv run pipelines/download_events.py --split test_region_americas  # Download specific split
@@ -221,27 +218,14 @@ def ingest_split(con, split_name: str):
 # Main pipeline
 # -------------------------------------------------
 
-def get_db_path(splits: list[str]) -> str:
-    """Generate DB path based on splits being downloaded."""
-    if set(splits) == set(VALID_SPLITS):
-        return DATA_DIR / "all_regions_all_rows.duckdb"
-    
-    if len(splits) == 1:
-        return DATA_DIR / f"{splits[0]}_all_rows.duckdb"
-    else:
-        splits_str = "_".join(sorted(splits))
-        return DATA_DIR / f"{splits_str}_all_rows.duckdb"
+def get_db_path(split_name: str) -> Path:
+    """Generate DuckDB path for a single split."""
+    return DATA_DIR / f"{split_name}_all_rows.duckdb"
 
 
-def get_parquet_path(splits: list[str]) -> Path:
-    """Generate Parquet path mirroring the DB path."""
-    if set(splits) == set(VALID_SPLITS):
-        return DATA_DIR / "parquet" / "all_regions_all_rows.parquet"
-    if len(splits) == 1:
-        return DATA_DIR / "parquet" / f"{splits[0]}_all_rows.parquet"
-    else:
-        splits_str = "_".join(sorted(splits))
-        return DATA_DIR / "parquet" / f"{splits_str}_all_rows.parquet"
+def get_parquet_path(split_name: str) -> Path:
+    """Generate Parquet path for a single split."""
+    return DATA_DIR / "parquet" / f"{split_name}_all_rows.parquet"
 
 
 def export_to_parquet(con: duckdb.DuckDBPyConnection, parquet_path: Path):
@@ -280,41 +264,44 @@ def main():
 
     logger.info(f"Splits to download: {splits}")
 
-    db_path = get_db_path(splits)
-    parquet_path = get_parquet_path(splits)
-    logger.info(f"DuckDB path:  {db_path}")
-    logger.info(f"Parquet path: {parquet_path}")
-
-    con = duckdb.connect(str(db_path))
-
-    if args.fresh:
-        logger.info("--fresh flag set: dropping existing tables")
-        con.execute(f"DROP TABLE IF EXISTS {TABLE_NAME}")
-        con.execute(f"DROP TABLE IF EXISTS {PROGRESS_TABLE}")
-
-    ensure_events_table(con)
-
-    # Log existing progress for visibility
-    existing = con.execute(f"SELECT split, rows_ingested, completed FROM {PROGRESS_TABLE}").fetchall()
-    if existing:
-        logger.info("Existing ingestion progress found:")
-        for split, rows, done in existing:
-            status = "COMPLETED" if done else "IN PROGRESS"
-            logger.info(f"  {split}: {rows} rows [{status}]")
-
     for split in splits:
+        db_path = get_db_path(split)
+        parquet_path = get_parquet_path(split)
+        logger.info(f"\n=== Target split: {split} ===")
+        logger.info(f"DuckDB path:  {db_path}")
+        logger.info(f"Parquet path: {parquet_path}")
+
+        con = duckdb.connect(str(db_path))
+
+        if args.fresh:
+            logger.info("--fresh flag set: dropping existing tables")
+            con.execute(f"DROP TABLE IF EXISTS {TABLE_NAME}")
+            con.execute(f"DROP TABLE IF EXISTS {PROGRESS_TABLE}")
+
+        ensure_events_table(con)
+
+        # Log existing progress for visibility
+        existing = con.execute(f"SELECT split, rows_ingested, completed FROM {PROGRESS_TABLE}").fetchall()
+        if existing:
+            logger.info("Existing ingestion progress found:")
+            for split_name, rows, done in existing:
+                status = "COMPLETED" if done else "IN PROGRESS"
+                logger.info(f"  {split_name}: {rows} rows [{status}]")
+
         ingest_split(con, split)
 
-    # -------------------------------------------------
-    # Export to Parquet as a local backup
-    # -------------------------------------------------
-    export_to_parquet(con, parquet_path)
+        # -------------------------------------------------
+        # Export to Parquet as a local backup
+        # -------------------------------------------------
+        export_to_parquet(con, parquet_path)
+        con.close()
 
-    con.close()
-    logger.info("All splits ingested successfully.")
-    logger.info(f"DuckDB path:  {db_path}")
-    logger.info(f"Parquet path: {parquet_path}")
-    logger.info(f"DuckDB table: {TABLE_NAME}")
+        logger.info(f"Completed split: {split}")
+        logger.info(f"DuckDB path:  {db_path}")
+        logger.info(f"Parquet path: {parquet_path}")
+        logger.info(f"DuckDB table: {TABLE_NAME}")
+
+    logger.info("All requested splits ingested successfully.")
 
 
 if __name__ == "__main__":
