@@ -81,7 +81,47 @@ def _log_training_summary(trainer: Trainer) -> None:
 # -------------------------
 # Collator (Longformer needs global attention mask)
 # -------------------------
-class LongformerMLMCollator(DataCollatorForLanguageModeling):
+class SelectiveMLMCollator(DataCollatorForLanguageModeling):
+
+    def __init__(self, non_maskable_ids, **kwargs):
+        super().__init__(**kwargs)
+        self.non_maskable_ids = non_maskable_ids
+
+    def torch_mask_tokens(self, inputs, special_tokens_mask=None, offset_mapping=None):
+        labels = inputs.clone()
+
+        probability_matrix = torch.full(labels.shape, self.mlm_probability)
+
+        # prevent masking special tokens like [CLS], [SEP]
+        if special_tokens_mask is not None:
+            probability_matrix.masked_fill_(special_tokens_mask.bool(), value=0.0)
+
+        # prevent masking your structural tokens
+        for token_id in self.non_maskable_ids:
+            probability_matrix[inputs == token_id] = 0.0
+
+        masked_indices = torch.bernoulli(probability_matrix).bool()
+
+        labels[~masked_indices] = -100
+
+        # 80% replace with [MASK]
+        indices_replaced = (
+            torch.bernoulli(torch.full(labels.shape, 0.8)).bool() & masked_indices
+        )
+        inputs[indices_replaced] = self.tokenizer.mask_token_id
+
+        # 10% replace with random token
+        indices_random = (
+            torch.bernoulli(torch.full(labels.shape, 0.5)).bool()
+            & masked_indices
+            & ~indices_replaced
+        )
+        random_words = torch.randint(self.tokenizer.vocab_size, labels.shape, dtype=torch.long)
+        inputs[indices_random] = random_words[indices_random]
+
+        return inputs, labels
+
+class LongformerMLMCollator(SelectiveMLMCollator):
     def __init__(self, max_allowed_len: int, **kwargs):
         super().__init__(**kwargs)
         self.max_allowed_len = max_allowed_len
@@ -137,6 +177,21 @@ def build_tokenizer(vocab_name: str) -> PreTrainedTokenizerFast:
     
     return tok
 
+# Model shouldn't try to predict minutes, state, event or inventory tokens, so we will exclude those from masking in MLM objective
+def get_non_maskable_token_ids(tokenizer):
+
+    ids = set()
+
+    for token, idx in tokenizer.get_vocab().items():
+
+        if (
+            token.startswith("MIN_")                    
+            or token in {"STATE", "EVENT", "INVENTORY"}
+        ):
+            ids.add(idx)
+
+    return ids
+
 # -------------------------
 # Dataset tokenization 
 # -------------------------
@@ -172,6 +227,7 @@ def build_tokenized_datasets(
 # Collation
 # -------------------------
 def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
+    non_maskable_ids = get_non_maskable_token_ids(tokenizer)
     model_type = cfg.model.model_type
     if model_type == "longformer":
         attention_window = cfg.model.attention_window
@@ -187,13 +243,15 @@ def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
             mlm_probability=cfg.pretrain.mlm_probability,
             pad_to_multiple_of=attention_window[0],  # keep padding aligned with Longformer window
             max_allowed_len=cfg.pretrain.max_length,
+            non_maskable_ids=non_maskable_ids,
         )
 
     if model_type == "bert":
-        return DataCollatorForLanguageModeling(
+        return SelectiveMLMCollator(
             tokenizer=tokenizer,
             mlm=True,
             mlm_probability=cfg.pretrain.mlm_probability,
+            non_maskable_ids=non_maskable_ids,
         )
 
     raise ValueError(f"Unsupported model_type: {cfg.model.model_type}")
@@ -206,11 +264,10 @@ def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
     m = cfg.model
     model_type = m.model_type
     intermediate = m.hidden_size * 4
-    max_pos = m.max_position_embeddings
 
     if model_type == "longformer":
         # Longformer (RoBERTa-style positions) needs extra slots beyond sequence length.
-        max_pos = cfg.pretrain.max_length + 2
+        max_pos = cfg.pretrain.max_length + max(cfg.model.attention_window) + 2  # +2 for [CLS] and [SEP]
     else:
         max_pos = cfg.pretrain.max_length
 
@@ -304,13 +361,17 @@ def run_one_experiment(
     resume_from_checkpoint: Optional[str] = None,
 ) -> Trainer:
     con = duckdb.connect(database=cfg.data.db_path)
-    df = con.execute(f"SELECT * FROM {cfg.data.table}").df()
+    query = f"""
+            SELECT match_id, participant_id, {cfg.data.text_col}
+            FROM {cfg.data.table}
+            WHERE grammar_version = ?
+            """
+    df = con.execute(query, [cfg.data.grammar_version]).df()
+    logger.info("Loaded %d rows with grammar_version=%s", len(df), cfg.data.grammar_version)
 
-    tok = build_tokenizer(
-        vocab_name=cfg.pretrain.vocab,        
-    )
-        
-    logger.info("Word-level tokenization is completed with vocab: %s", cfg.pretrain.vocab)                    
+    vocab_name = f"vocab_{cfg.data.grammar_version}"
+    tok = build_tokenizer(vocab_name=vocab_name)
+    logger.info("Word-level tokenization is completed with vocab: %s", vocab_name)                    
     
     train_ds, eval_ds = build_tokenized_datasets(
         df=df,
@@ -327,7 +388,7 @@ def run_one_experiment(
     collator = build_collator(cfg, tok)
 
     logger.info(f"Model config arguments: {model.config}")
-    logger.info(f"Collator type: {type(collator).__name__}, arguments: {collator.__dict__}")
+    logger.info("Collator: %s | mlm_prob=%.2f | pad_multiple=%s", type(collator).__name__, cfg.pretrain.mlm_probability, getattr(collator, "pad_to_multiple_of", None))
 
     trainer = train_with_configuration(
         model=model,

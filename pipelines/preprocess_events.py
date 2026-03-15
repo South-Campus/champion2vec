@@ -22,7 +22,7 @@ Example:
 """
 
 
-GRAMMAR_VERSION = e2t.GRAMMAR_VERSION_V0         # currently used one, this will be manual versioning for now.
+GRAMMAR_VERSION = e2t.GRAMMAR_VERSION_V1         # currently used one, this will be manual versioning for now.
 
 N_MATCHES = 100          # number of matches to process
 RANDOM_SAMPLE = False    # deterministic vs random sampling
