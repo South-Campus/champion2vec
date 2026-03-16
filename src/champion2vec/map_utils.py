@@ -260,7 +260,7 @@ def get_or_build_region_manager() -> RegionManager:
         # Guard against stale pickle missing finalize() artifacts
         if rg._cell_to_region is not None:
             return rg
-        print(f"Stale region model detected, rebuilding...")
+        print("Stale region model detected, rebuilding...")
 
     # Build and save
     print(f"Building region model (saving to {REGIONS_PKL_PATH})...")

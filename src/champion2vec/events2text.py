@@ -1,5 +1,5 @@
 from champion2vec.utils import champion_id_to_name, item_id_to_name
-from champion2vec.map_utils import MID_ADDITIONS, position_to_region, ALL_REGION_TOKENS
+from champion2vec.map_utils import position_to_region, ALL_REGION_TOKENS
 
 # Grammar versions
 GRAMMAR_VERSION_V0 = "full_state_inventory"         

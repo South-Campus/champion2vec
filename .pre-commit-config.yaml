@@ -1,0 +1,18 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      
+  - repo: local
+    hooks:
+      - id: block-data-files
+        name: Block data and artifact files
+        language: fail
+        entry: "Data and artifact files are blocked. Use object storage, DVC, or external artifacts."
+        files: "^(data/|artifacts/)|.*\\.(csv|tsv|parquet|feather|h5|hdf5|pkl|joblib|npy|npz|pt|onnx|zip|gz)$"
+        exclude: "^artifacts/.*\\.(json|gitkeep|pkl)$"

@@ -17,7 +17,6 @@ import duckdb
 from tqdm import tqdm
 import pyarrow as pa
 from champion2vec.constants import DATA_DIR, DATASET_NAME
-from pathlib import Path
 
 logging.basicConfig(
     level=logging.INFO,
