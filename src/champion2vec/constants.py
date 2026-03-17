@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 # Directory paths
-PROJECT_ROOT = Path().expanduser().resolve()
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
