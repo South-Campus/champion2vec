@@ -1,7 +1,7 @@
 data:
   db_path: data/test_region_americas_all_rows.duckdb
   table: player_text
-  grammar_version: statediff_nostate
+  grammar_version: statediff_nostate_include_items
   text_col: text
   test_size: 0.1
   seed: 42

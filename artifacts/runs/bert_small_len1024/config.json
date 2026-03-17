@@ -15,10 +15,10 @@
   "model_type": "bert",
   "num_attention_heads": 2,
   "num_hidden_layers": 2,
-  "pad_token_id": 177,
+  "pad_token_id": 371,
   "position_embedding_type": "absolute",
   "transformers_version": "4.57.3",
   "type_vocab_size": 1,
   "use_cache": true,
-  "vocab_size": 180
+  "vocab_size": 374
 }

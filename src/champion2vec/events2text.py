@@ -7,7 +7,7 @@ class GrammarConfig:
     name: str
     include_state: bool = True
     include_inventory: bool = True
-    include_item_events: bool = True
+    include_items: bool = True
     include_item_destruction: bool = True
     include_state_diff: bool = False
 
@@ -21,7 +21,7 @@ GRAMMAR_V0 = GrammarConfig(
     name="state_inventory",
     include_state=True,
     include_inventory=True,
-    include_item_events=True,
+    include_items=True,
     include_item_destruction=True,
     include_state_diff=False,
 )
@@ -30,7 +30,7 @@ GRAMMAR_V1 = GrammarConfig(
     name="state_noinventory",
     include_state=True,
     include_inventory=False,
-    include_item_events=False,
+    include_items=False,
     include_item_destruction=False,
     include_state_diff=False,
 )
@@ -39,7 +39,7 @@ GRAMMAR_V2 = GrammarConfig(
     name="statediff_nostate",
     include_state=False,
     include_inventory=False,
-    include_item_events=False,
+    include_items=False,
     include_item_destruction=False,
     include_state_diff=True,
 )
@@ -48,7 +48,7 @@ GRAMMAR_V3 = GrammarConfig(
     name="include_all",
     include_state=True,
     include_inventory=True,
-    include_item_events=True,
+    include_items=True,
     include_item_destruction=True,
     include_state_diff=True,
 )
@@ -57,7 +57,7 @@ GRAMMAR_V4 = GrammarConfig(
     name="statediff_nostate_include_items",
     include_state=False,
     include_inventory=False,
-    include_item_events=True,
+    include_items=True,
     include_item_destruction=False,
     include_state_diff=True,
 )
@@ -153,7 +153,7 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
     include_state = grammar_config.include_state
     include_state_diff = grammar_config.include_state_diff
     include_inventory = grammar_config.include_inventory
-    include_items = grammar_config.include_item_events
+    include_items = grammar_config.include_items
     include_item_destroyed = grammar_config.include_item_destruction
 
     # Takes timestamp sorted dataframe for a single game as input
@@ -324,7 +324,7 @@ def tokens_from_binning(bins, bin_fn, include_zero=False):
 
 from champion2vec.utils import item_ids, champion_ids
 
-def build_vocab(grammar_config, include_champions=False):
+def build_vocab(grammar_config, items=item_ids ,champions=champion_ids):
     SPECIAL_TOKENS = ["[PAD]", "[UNK]", "[MASK]", "[CLS]", "[SEP]"]
     tokens = set(SPECIAL_TOKENS)
 
@@ -391,12 +391,12 @@ def build_vocab(grammar_config, include_champions=False):
     ])
 
     # Items (only if used)
-    if grammar_config.include_item_events and item_ids is not None:
-        tokens.update({f"ITEM_{i}" for i in item_ids})
+    if grammar_config.include_items and items is not None:
+        tokens.update({f"ITEM_{i}" for i in items})
 
     # Champions
-    if include_champions and champion_ids is not None:
-        tokens.update({f"championID_{c}" for c in champion_ids})
+    if champions is not None:
+        tokens.update({f"championID_{c}" for c in champions})
 
     # Event types
     tokens.update(EVENT_TYPES)

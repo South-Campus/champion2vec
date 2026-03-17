@@ -22,11 +22,11 @@ Example:
 """
 
 
-GRAMMAR_CONFIG = e2t.get_grammar_config("statediff_nostate")         # currently used one, this will be manual versioning for now.
+GRAMMAR_CONFIG = e2t.GRAMMAR_V4             # currently used one, this will be manual versioning for now.
 GRAMMAR_NAME = GRAMMAR_CONFIG.name
 
-N_MATCHES = 100          # number of matches to process
-RANDOM_SAMPLE = False    # deterministic vs random sampling
+N_MATCHES = 50              # number of matches to process
+RANDOM_SAMPLE = False       # deterministic vs random sampling
 RANDOM_SEED = 42
 
 
@@ -198,7 +198,7 @@ def main():
         """).df()["itemId"]
     )
 
-    vocab = e2t.build_vocab(GRAMMAR_CONFIG)
+    vocab = e2t.build_vocab(GRAMMAR_CONFIG, items=used_item_ids, champions=None)  # we don't include champions in the text, so no need to include them in the vocab
     print(f"Vocabulary size: {len(vocab)} tokens")
 
     with open(vocab_path, "w") as f:
