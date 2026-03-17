@@ -1,0 +1,33 @@
+minimum_pre_commit_version: "3.7.0"
+default_language_version:
+  python: python3.14
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.0
+    hooks:
+      - id: ruff
+        name: Ruff (light lint)
+        args: [--select, F,E9]
+        files: ^(src/|pipelines/|streamlit/|tests/).+\.py$
+      - id: ruff-format
+        name: Ruff format
+        files: ^(src/|pipelines/|streamlit/|tests/).+\.py$
+
+  - repo: local
+    hooks:
+      - id: block-data-files
+        name: Block data and artifact files
+        language: fail
+        entry: "Data and artifact files are blocked. Use object storage, DVC, or external artifacts."
+        files: "^(data/|artifacts/)|.*\\.(csv|tsv|parquet|feather|h5|hdf5|pkl|joblib|npy|npz|pt|onnx|zip|gz)$"
+        exclude: "^artifacts/.*\\.(json|gitkeep|pkl)$"

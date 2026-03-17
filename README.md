@@ -62,7 +62,7 @@ champion2vec/
 
 ### Prerequisites
 
-- Python 3.8 or higher
+- Python 3.14 or higher
 - `uv` package manager ([installation guide](https://github.com/astral-sh/uv))
 
 ### Virtual Environment Setup
@@ -81,6 +81,16 @@ champion2vec/
 3. **Activate the virtual environment**:
    ```sh
    source .venv/bin/activate
+   ```
+
+4. **Install and enable pre-commit hooks (for developers)**:
+   ```sh
+   uvx pre-commit install --install-hooks
+   ```
+
+   Run hooks manually at any time:
+   ```sh
+   pre-commit run --all-files
    ```
 
 ### Deactivating the Virtual Environment
@@ -161,5 +171,3 @@ Using `--no-editable` ensures the local `champion2vec` package is installed as a
 - `pca_components` - PCA dim for reduction
 - `tsne_components` - t-SNE dim for visualization
 - `gmm_components` - # of clusters 
-
-

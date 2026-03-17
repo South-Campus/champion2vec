@@ -3,7 +3,7 @@ Map utilities for converting coordinates to grid cells and regions.
 
 Contains:
 - GridMapper: Converts x,y coordinates to grid cells
-- RegionManager: Maps grid cells to named regions  
+- RegionManager: Maps grid cells to named regions
 - get_or_build_region_manager(): Loads or builds the region model
 - position_to_region(): Converts coordinates to region names, used in event processing
 """
@@ -52,14 +52,18 @@ MID_ADDITIONS = {
 }
 
 # All region tokens (for vocab building) events2text.py will use this to build vocab, not used in this file.
-ALL_REGION_TOKENS = set(BASE_AND_LANES) | set(MID_ADDITIONS) | {
-    "RIVER_TOP",
-    "RIVER_BOT",
-    "BLUE_JUNGLE_BOT",
-    "BLUE_JUNGLE_TOP",
-    "RED_JUNGLE_BOT",
-    "RED_JUNGLE_TOP",
-}
+ALL_REGION_TOKENS = (
+    set(BASE_AND_LANES)
+    | set(MID_ADDITIONS)
+    | {
+        "RIVER_TOP",
+        "RIVER_BOT",
+        "BLUE_JUNGLE_BOT",
+        "BLUE_JUNGLE_TOP",
+        "RED_JUNGLE_BOT",
+        "RED_JUNGLE_TOP",
+    }
+)
 
 TOP_RIVER_BOX = {"x_min": 0, "x_max": 29, "y_min": 0, "y_max": 29}
 BOT_RIVER_BOX = {"x_min": 0, "x_max": 29, "y_min": 0, "y_max": 29}
@@ -72,9 +76,10 @@ MID_BAND_WIDTH = 2
 # GridMapper
 # -------------------------------------------------
 
+
 class GridMapper:
     """Converts x,y coordinates to grid cell indices."""
-    
+
     def __init__(self, x_min, x_max, y_min, y_max, n_cols=30, n_rows=30):
         self.x_min = x_min
         self.x_max = x_max
@@ -98,9 +103,10 @@ class GridMapper:
 # RegionManager
 # -------------------------------------------------
 
+
 class RegionManager:
     """Maps grid cells to named regions."""
-    
+
     def __init__(self):
         self.regions = defaultdict(set)
         self._cell_to_region = None  # Built by finalize()
@@ -112,18 +118,20 @@ class RegionManager:
     def add_cell(self, region_name: str, gx: int, gy: int):
         self.regions[region_name].add((gx, gy))
 
-    def add_rectangle(self, region_name: str, x_min: int, x_max: int, y_min: int, y_max: int):
+    def add_rectangle(
+        self, region_name: str, x_min: int, x_max: int, y_min: int, y_max: int
+    ):
         if x_max < x_min or y_max < y_min:
             raise ValueError("x_max must be >= x_min and y_max must be >= y_min")
-        cells = [(gx, gy) for gx in range(x_min, x_max + 1) for gy in range(y_min, y_max + 1)]
+        cells = [
+            (gx, gy) for gx in range(x_min, x_max + 1) for gy in range(y_min, y_max + 1)
+        ]
         self.add_cells(region_name, cells)
 
     def finalize(self):
         # Build cells to region mapping
         self._cell_to_region = {
-            cell: name
-            for name, cells in self.regions.items()
-            for cell in cells
+            cell: name for name, cells in self.regions.items() for cell in cells
         }
 
     def cell_to_region_name(self, gx: int, gy: int):
@@ -131,9 +139,21 @@ class RegionManager:
             raise RuntimeError("Call finalize() before performing lookups")
         return self._cell_to_region.get((gx, gy))
 
-    def plot(self, grid_mapper, image=None, *, ax=None, draw_full_grid=True,
-             grid_linewidth=0.1, grid_alpha=0.7, region_linewidth=1,
-             show_cell_labels=True, show_legend=True, region_face_alpha=0.25, figsize=(18, 18)):
+    def plot(
+        self,
+        grid_mapper,
+        image=None,
+        *,
+        ax=None,
+        draw_full_grid=True,
+        grid_linewidth=0.1,
+        grid_alpha=0.7,
+        region_linewidth=1,
+        show_cell_labels=True,
+        show_legend=True,
+        region_face_alpha=0.25,
+        figsize=(18, 18),
+    ):
         """Plot the region map."""
         if ax is None:
             fig, ax = plt.subplots(figsize=figsize)
@@ -141,8 +161,16 @@ class RegionManager:
             fig = ax.figure
 
         if image is not None:
-            ax.imshow(image, extent=[grid_mapper.x_min, grid_mapper.x_max,
-                                      grid_mapper.y_min, grid_mapper.y_max], origin="upper")
+            ax.imshow(
+                image,
+                extent=[
+                    grid_mapper.x_min,
+                    grid_mapper.x_max,
+                    grid_mapper.y_min,
+                    grid_mapper.y_max,
+                ],
+                origin="upper",
+            )
 
         if draw_full_grid:
             for gx in range(grid_mapper.n_cols + 1):
@@ -166,9 +194,15 @@ class RegionManager:
                 for gx, gy in cells:
                     x0 = grid_mapper.x_min + gx * grid_mapper.dx
                     y0 = grid_mapper.y_min + gy * grid_mapper.dy
-                    rect = patches.Rectangle((x0, y0), grid_mapper.dx, grid_mapper.dy,
-                                              fill=True, linewidth=region_linewidth,
-                                              edgecolor=edgecolor, facecolor=facecolor)
+                    rect = patches.Rectangle(
+                        (x0, y0),
+                        grid_mapper.dx,
+                        grid_mapper.dy,
+                        fill=True,
+                        linewidth=region_linewidth,
+                        edgecolor=edgecolor,
+                        facecolor=facecolor,
+                    )
                     ax.add_patch(rect)
 
         if show_cell_labels:
@@ -176,14 +210,38 @@ class RegionManager:
                 for gy in range(grid_mapper.n_rows):
                     x_center = grid_mapper.x_min + (gx + 0.5) * grid_mapper.dx
                     y_center = grid_mapper.y_min + (gy + 0.5) * grid_mapper.dy
-                    ax.text(x_center, y_center, f"({gx},{gy})", ha="center", va="center",
-                            fontsize=6, color="black",
-                            bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.3, edgecolor="none"))
+                    ax.text(
+                        x_center,
+                        y_center,
+                        f"({gx},{gy})",
+                        ha="center",
+                        va="center",
+                        fontsize=6,
+                        color="black",
+                        bbox=dict(
+                            boxstyle="round,pad=0.3",
+                            facecolor="white",
+                            alpha=0.3,
+                            edgecolor="none",
+                        ),
+                    )
 
         if show_legend and n_regions > 0:
-            legend_handles = [patches.Patch(facecolor=region_to_color[name], edgecolor="black",
-                                             linewidth=1, label=name) for name in region_names]
-            ax.legend(handles=legend_handles, title="Regions", loc="upper right", framealpha=0.7)
+            legend_handles = [
+                patches.Patch(
+                    facecolor=region_to_color[name],
+                    edgecolor="black",
+                    linewidth=1,
+                    label=name,
+                )
+                for name in region_names
+            ]
+            ax.legend(
+                handles=legend_handles,
+                title="Regions",
+                loc="upper right",
+                framealpha=0.7,
+            )
 
         ax.set_xlim(grid_mapper.x_min, grid_mapper.x_max)
         ax.set_ylim(grid_mapper.y_min, grid_mapper.y_max)
@@ -194,6 +252,7 @@ class RegionManager:
 # -------------------------------------------------
 # Region Building
 # -------------------------------------------------
+
 
 def _build_region_manager(mapper: GridMapper) -> RegionManager:
     """Build a fully-populated RegionManager."""
@@ -228,10 +287,14 @@ def _build_region_manager(mapper: GridMapper) -> RegionManager:
             d_river = abs(s - mid_sum)
             blue_side = s <= mid_sum
 
-            in_top = (TOP_RIVER_BOX["x_min"] <= gx <= TOP_RIVER_BOX["x_max"] and
-                      TOP_RIVER_BOX["y_min"] <= gy <= TOP_RIVER_BOX["y_max"])
-            in_bot = (BOT_RIVER_BOX["x_min"] <= gx <= BOT_RIVER_BOX["x_max"] and
-                      BOT_RIVER_BOX["y_min"] <= gy <= BOT_RIVER_BOX["y_max"])
+            in_top = (
+                TOP_RIVER_BOX["x_min"] <= gx <= TOP_RIVER_BOX["x_max"]
+                and TOP_RIVER_BOX["y_min"] <= gy <= TOP_RIVER_BOX["y_max"]
+            )
+            in_bot = (
+                BOT_RIVER_BOX["x_min"] <= gx <= BOT_RIVER_BOX["x_max"]
+                and BOT_RIVER_BOX["y_min"] <= gy <= BOT_RIVER_BOX["y_max"]
+            )
 
             if d_mid <= MID_BAND_WIDTH:
                 region_name = "BLUE_MID" if blue_side else "RED_MID"
@@ -252,6 +315,7 @@ def _build_region_manager(mapper: GridMapper) -> RegionManager:
 # to Call
 # -------------------------------------------------
 
+
 def get_or_build_region_manager() -> RegionManager:
     """Load RegionManager from artifacts/regions.pkl, or build and save if missing."""
     if REGIONS_PKL_PATH.exists():
@@ -260,17 +324,17 @@ def get_or_build_region_manager() -> RegionManager:
         # Guard against stale pickle missing finalize() artifacts
         if rg._cell_to_region is not None:
             return rg
-        print(f"Stale region model detected, rebuilding...")
+        print("Stale region model detected, rebuilding...")
 
     # Build and save
     print(f"Building region model (saving to {REGIONS_PKL_PATH})...")
     mapper = GridMapper(**MAPPER_CONFIG)
     rg = _build_region_manager(mapper)
-    
+
     REGIONS_PKL_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(REGIONS_PKL_PATH, "wb") as f:
         pickle.dump(rg, f)
-    
+
     return rg
 
 

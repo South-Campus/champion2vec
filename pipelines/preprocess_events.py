@@ -22,10 +22,12 @@ Example:
 """
 
 
-GRAMMAR_VERSION = e2t.GRAMMAR_VERSION_V1         # currently used one, this will be manual versioning for now.
+GRAMMAR_VERSION = (
+    e2t.GRAMMAR_VERSION_V1
+)  # currently used one, this will be manual versioning for now.
 
-N_MATCHES = 100          # number of matches to process
-RANDOM_SAMPLE = False    # deterministic vs random sampling
+N_MATCHES = 100  # number of matches to process
+RANDOM_SAMPLE = False  # deterministic vs random sampling
 RANDOM_SEED = 42
 
 
@@ -37,7 +39,8 @@ def process_match(db_path_str, match_id):
     """
     con = duckdb.connect(db_path_str, read_only=True)
     try:
-        game = con.execute(f"""
+        game = con.execute(
+            f"""
             SELECT *
             FROM events
             WHERE matchId = ?
@@ -46,7 +49,9 @@ def process_match(db_path_str, match_id):
               AND participantId IS NOT NULL
               AND participantId BETWEEN 1 AND 10
             ORDER BY timestamp ASC
-        """, [match_id]).df()
+        """,
+            [match_id],
+        ).df()
 
         if game.empty:
             return []
@@ -55,26 +60,35 @@ def process_match(db_path_str, match_id):
         rows = []
         for pid in participants:
             try:
-                header, text = e2t.player_events_to_text(game, pid, grammar_version=GRAMMAR_VERSION)
+                header, text = e2t.player_events_to_text(
+                    game, pid, grammar_version=GRAMMAR_VERSION
+                )
             except Exception as e:
                 print(f"[WARN] Failed match {match_id}, pid {pid}: {e}")
                 continue
-            rows.append((
-                match_id,
-                int(pid),
-                GRAMMAR_VERSION,
-                header,
-                text,
-            ))
+            rows.append(
+                (
+                    match_id,
+                    int(pid),
+                    GRAMMAR_VERSION,
+                    header,
+                    text,
+                )
+            )
         return rows
     finally:
         con.close()
 
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db", type=str, required=True, help="DuckDB filename in data/")
     parser.add_argument(
-        "--workers", type=int, default=os.cpu_count(),
+        "--db", type=str, required=True, help="DuckDB filename in data/"
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=os.cpu_count(),
         help="Number of parallel worker processes (default: CPU count)",
     )
     args = parser.parse_args()
@@ -107,7 +121,8 @@ def main():
     # -------------------------------------------------
 
     print("Fetching match IDs (duration 15 to 60 min)...")
-    match_ids = con.execute("""
+    match_ids = (
+        con.execute("""
         WITH match_durations AS (
             SELECT
                 matchId,
@@ -119,7 +134,10 @@ def main():
         FROM match_durations
         WHERE duration_minutes BETWEEN 15 AND 60
         ORDER BY matchId
-    """).df()["matchId"].tolist()
+    """)
+        .df()["matchId"]
+        .tolist()
+    )
 
     print(f"Found {len(match_ids)} matches (15 to 60 min).")
 
@@ -133,7 +151,9 @@ def main():
     else:
         selected_match_ids = match_ids[:N_MATCHES]
 
-    print(f"Processing {len(selected_match_ids)} matches with {args.workers} workers...")
+    print(
+        f"Processing {len(selected_match_ids)} matches with {args.workers} workers..."
+    )
 
     # -------------------------------------------------
     # Optional: clean previous runs of same grammar
@@ -206,7 +226,6 @@ def main():
     with open(vocab_path, "w") as f:
         json.dump(vocab, f, indent=2)
     print(f"Vocabulary saved to {vocab_path}")
-
 
     # Close connection at the end
     con.close()
