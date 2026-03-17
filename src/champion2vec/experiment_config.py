@@ -9,19 +9,22 @@ import torch
 
 ModelType = Literal["longformer", "bert"]
 
+
 @dataclass
 class DataConfig:
     db_path: str
-    table: str 
+    table: str
     grammar_version: str
-    text_col: str 
-    test_size: float 
+    text_col: str
+    test_size: float
     seed: int = 42
+
 
 @dataclass
 class PretrainConfig:
-    max_length: int         
-    mlm_probability: float 
+    max_length: int
+    mlm_probability: float
+
 
 @dataclass
 class ModelConfig:
@@ -33,34 +36,38 @@ class ModelConfig:
     attention_probs_dropout_prob: Optional[float] = None
     attention_window: Optional[list[int]] = None
 
+
 @dataclass
 class TrainConfig:
-    output_dir: str # where to save model artifacts ex. "./artifacts/longformer_pretraining"
+    output_dir: (
+        str  # where to save model artifacts ex. "./artifacts/longformer_pretraining"
+    )
 
-    num_train_epochs: int 
-    per_device_train_batch_size: int 
-    per_device_eval_batch_size: int 
-    gradient_accumulation_steps: int 
+    num_train_epochs: int
+    per_device_train_batch_size: int
+    per_device_eval_batch_size: int
+    gradient_accumulation_steps: int
 
-    learning_rate: float 
-    weight_decay: float 
-    lr_scheduler_type: str     
-    
-    logging_steps: int 
+    learning_rate: float
+    weight_decay: float
+    lr_scheduler_type: str
+
+    logging_steps: int
     eval_strategy: str
-    eval_steps: int 
-    save_steps: int 
+    eval_steps: int
+    save_steps: int
 
-    fp16: bool     
+    fp16: bool
     metric_for_best_model: str
     group_by_length: bool = True
     load_best_model_at_end: bool = True
     overwrite_output_dir: bool = False
     resume_from_checkpoint: Optional[str] = None
 
+
 @dataclass
 class ExperimentConfig:
-    data: DataConfig        
+    data: DataConfig
     pretrain: PretrainConfig
     model: ModelConfig
     train: TrainConfig
@@ -68,23 +75,23 @@ class ExperimentConfig:
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
-def load_config(filename: str) -> ExperimentConfig:
 
+def load_config(filename: str) -> ExperimentConfig:
     config_path = os.path.join("experiments/configs", filename)
     with open(config_path, "r", encoding="utf-8") as f:
         raw = yaml.safe_load(f)
 
     # Build nested dataclasses
-    data = DataConfig(**raw["data"])        
+    data = DataConfig(**raw["data"])
     pretrain = PretrainConfig(**raw["pretrain"])
     model = ModelConfig(**raw["model"])
     train = TrainConfig(**raw["train"])
 
     return ExperimentConfig(
-        data=data,        
+        data=data,
         pretrain=pretrain,
         model=model,
-        train=train,        
+        train=train,
     )
 
 
@@ -99,13 +106,13 @@ def compute_metrics(eval_pred):
 
     # Cross-entropy loss
     ce_loss = torch.nn.functional.cross_entropy(
-        torch.tensor(logits[mask]), torch.tensor(labels[mask]), reduction='mean'
+        torch.tensor(logits[mask]), torch.tensor(labels[mask]), reduction="mean"
     ).item()
 
     # Perplexity
     perplexity = np.exp(ce_loss)
 
     return {
-        "accuracy": acc,        
+        "accuracy": acc,
         "perplexity": perplexity,
     }
