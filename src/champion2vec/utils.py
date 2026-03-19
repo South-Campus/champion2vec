@@ -4,30 +4,45 @@ import champion2vec.constants as consts
 from datasets import load_dataset
 import duckdb
 import pyarrow as pa
-import os
 from tqdm import tqdm
 
-# used in notebooks for fast loading dataset with different columns
-def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_000_000, batch_size=100_000):
 
+# used in notebooks for fast loading dataset with different columns
+def stream_to_duckdb(
+    name, split="train_region_americas", cols=None, rows=1_000_000, batch_size=100_000
+):
     if name is not None:
         db_path = consts.DATA_DIR / (name + ".duckdb")
     else:
-        db_path = consts.DATA_DIR / (split + "_" + str(len(cols) if cols is not None else "all") + "_" + str(rows) + ".duckdb")
-    
+        db_path = consts.DATA_DIR / (
+            split
+            + "_"
+            + str(len(cols) if cols is not None else "all")
+            + "_"
+            + str(rows)
+            + ".duckdb"
+        )
+
     ds = load_dataset(
         "gptilt/lol-ultimate-events-challenger-10m",
         name="events",
         split=split,
-        streaming=True
+        streaming=True,
     )
 
     if cols is not None:
         ds = ds.select_columns(cols)
-        
+
     con = duckdb.connect(db_path)
-    if con.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'events'").fetchone()[0] > 0:
-        print("Warning: 'events' table already exists in the database. Operation aborted.")
+    if (
+        con.execute(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'events'"
+        ).fetchone()[0]
+        > 0
+    ):
+        print(
+            "Warning: 'events' table already exists in the database. Operation aborted."
+        )
         con.close()
         return db_path
 
@@ -35,7 +50,7 @@ def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_00
     inserted = 0
     created = False
 
-    for idx, item in tqdm(enumerate(ds), ncols = rows, desc="Loading data into DuckDB"):
+    for idx, item in tqdm(enumerate(ds), ncols=rows, desc="Loading data into DuckDB"):
         if idx >= rows:
             break
         batch.append(item)
