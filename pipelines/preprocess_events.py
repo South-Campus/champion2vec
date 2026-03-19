@@ -22,11 +22,12 @@ Example:
 """
 
 
-GRAMMAR_VERSION = (
-    e2t.GRAMMAR_VERSION_V1
+GRAMMAR_CONFIG = (
+    e2t.GRAMMAR_V4
 )  # currently used one, this will be manual versioning for now.
+GRAMMAR_NAME = GRAMMAR_CONFIG.name
 
-N_MATCHES = 100  # number of matches to process
+N_MATCHES = 50  # number of matches to process
 RANDOM_SAMPLE = False  # deterministic vs random sampling
 RANDOM_SEED = 42
 
@@ -48,7 +49,7 @@ def process_match(db_path_str, match_id):
               AND NOT (type IN ('WARD_PLACED','WARD_KILL') AND wardType = 'UNDEFINED')          
               AND participantId IS NOT NULL
               AND participantId BETWEEN 1 AND 10
-            ORDER BY timestamp ASC
+            ORDER BY timestamp ASC, eventId ASC
         """,
             [match_id],
         ).df()
@@ -61,7 +62,7 @@ def process_match(db_path_str, match_id):
         for pid in participants:
             try:
                 header, text = e2t.player_events_to_text(
-                    game, pid, grammar_version=GRAMMAR_VERSION
+                    game, pid, grammar_config=GRAMMAR_CONFIG
                 )
             except Exception as e:
                 print(f"[WARN] Failed match {match_id}, pid {pid}: {e}")
@@ -70,7 +71,7 @@ def process_match(db_path_str, match_id):
                 (
                     match_id,
                     int(pid),
-                    GRAMMAR_VERSION,
+                    GRAMMAR_NAME,
                     header,
                     text,
                 )
@@ -161,7 +162,7 @@ def main():
 
     con.execute(
         "DELETE FROM player_text WHERE grammar_version = ?",
-        [GRAMMAR_VERSION],
+        [GRAMMAR_NAME],
     )
 
     # Close main connection before spawning workers to avoid lock conflicts
@@ -206,7 +207,7 @@ def main():
     # -------------------------------------------------
 
     print("Building vocabulary from player_text...")
-    vocab_path = const.ARTIFACTS_DIR / f"vocab_{GRAMMAR_VERSION}.json"
+    vocab_path = const.ARTIFACTS_DIR / f"vocab_{GRAMMAR_NAME}.json"
 
     # Get Used item IDs for vocab generation, there are way too many items in the game that are not used in regular games.
     used_item_ids = set(
@@ -217,10 +218,9 @@ def main():
         """).df()["itemId"]
     )
 
-    if GRAMMAR_VERSION == e2t.GRAMMAR_VERSION_V0:
-        vocab = e2t.build_vocab(champions=None, items=used_item_ids)
-    elif GRAMMAR_VERSION == e2t.GRAMMAR_VERSION_V1:
-        vocab = e2t.build_vocab(champions=None, items=None)
+    vocab = e2t.build_vocab(
+        GRAMMAR_CONFIG, items=used_item_ids, champions=None
+    )  # we don't include champions in the text, so no need to include them in the vocab
     print(f"Vocabulary size: {len(vocab)} tokens")
 
     with open(vocab_path, "w") as f:

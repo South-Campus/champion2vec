@@ -70,6 +70,8 @@ INT_COLS = (
         "itemId",
         "participantId",
         "victimId",
+        "numberOfAssists",
+        "skillSlot",
         "level",
         "positionX",
         "positionY",

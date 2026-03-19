@@ -28,6 +28,7 @@ from champion2vec.experiment_config import (
     compute_metrics,
 )
 import champion2vec.constants as const
+from champion2vec.events2text import get_non_maskable_tokens, get_grammar_config
 import logging
 
 """
@@ -197,14 +198,11 @@ def build_tokenizer(vocab_name: str) -> PreTrainedTokenizerFast:
 
 
 # Model shouldn't try to predict minutes, state, event or inventory tokens, so we will exclude those from masking in MLM objective
-def get_non_maskable_token_ids(tokenizer):
-    ids = set()
+def get_non_maskable_token_ids(tokenizer, grammar_config):
+    non_maskable_tokens = get_non_maskable_tokens(grammar_config)
 
-    for token, idx in tokenizer.get_vocab().items():
-        if token.startswith("MIN_") or token in {"STATE", "EVENT", "INVENTORY"}:
-            ids.add(idx)
-
-    return ids
+    vocab = tokenizer.get_vocab()
+    return {vocab[tok] for tok in non_maskable_tokens if tok in vocab}
 
 
 # -------------------------
@@ -245,7 +243,9 @@ def build_tokenized_datasets(
 # Collation
 # -------------------------
 def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
-    non_maskable_ids = get_non_maskable_token_ids(tokenizer)
+    non_maskable_ids = get_non_maskable_token_ids(
+        tokenizer, get_grammar_config(cfg.data.grammar_version)
+    )
     model_type = cfg.model.model_type
     if model_type == "longformer":
         attention_window = cfg.model.attention_window

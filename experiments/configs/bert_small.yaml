@@ -1,7 +1,7 @@
 data:
   db_path: data/test_region_americas_all_rows.duckdb
   table: player_text
-  grammar_version: full_state_inventory
+  grammar_version: statediff_nostate_include_items
   text_col: text
   test_size: 0.1
   seed: 42
@@ -20,7 +20,7 @@ model:
 train:
   output_dir: ./artifacts/runs/bert_small_len1024
   overwrite_output_dir: false
-  num_train_epochs: 15   # 100 epochs in the paper, we change it for testing
+  num_train_epochs: 5   # 100 epochs in the paper, we change it for testing
   per_device_train_batch_size: 4
   per_device_eval_batch_size: 8
   gradient_accumulation_steps: 4
