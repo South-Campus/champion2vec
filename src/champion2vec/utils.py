@@ -74,11 +74,13 @@ def stream_to_duckdb(name, split="train_region_americas", cols = None, rows=1_00
 item_data = requests.get(consts.ITEM_URL).json()["data"]  # dict of items
 item_ids = {i for i in item_data.keys()}
 
+
 def item_id_to_name(item_id):
     item_id = str(item_id)
     if item_id in item_data:
         return item_data[item_id]["name"]
     return "UNKNOWN ITEM"
+
 
 def item_name_to_id(item_name):
     for id_, item in item_data.items():
@@ -86,14 +88,17 @@ def item_name_to_id(item_name):
             return int(id_)
     return -1
 
+
 champion_data = requests.get(consts.CHAMPIONS_URL).json()["data"]  # dict of champions
 champion_ids = {c["key"] for c in champion_data.values()}
+
 
 def champion_name_to_id(champion_name):
     for champ_name, champ_info in champion_data.items():
         if champ_name.lower() == champion_name.lower():
             return int(champ_info["key"])
     return -1
+
 
 def champion_id_to_name(champion_id):
     for champ_name, champ_info in champion_data.items():
@@ -106,7 +111,7 @@ def champion_id_to_tag(champion_id: int) -> list[str]:
     """Return champion tags for a champion ID, or an empty list when missing."""
     try:
         champion_id = int(champion_id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return []
 
     for champ_info in champion_data.values():
@@ -129,6 +134,7 @@ _PARTICIPANT_POSITION = {
     9: "ADC",
     10: "Support",
 }
+
 
 def participant_id_to_position(participant_id: int) -> str:
     """Return the position name for a participant ID (1–10).

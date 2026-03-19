@@ -38,7 +38,8 @@ def process_match(db_path_str, match_id):
     """
     con = duckdb.connect(db_path_str, read_only=True)
     try:
-        game = con.execute(f"""
+        game = con.execute(
+            f"""
             SELECT *
             FROM events
             WHERE matchId = ?
@@ -71,11 +72,16 @@ def process_match(db_path_str, match_id):
     finally:
         con.close()
 
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db", type=str, required=True, help="DuckDB filename in data/")
     parser.add_argument(
-        "--workers", type=int, default=os.cpu_count(),
+        "--db", type=str, required=True, help="DuckDB filename in data/"
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=os.cpu_count(),
         help="Number of parallel worker processes (default: CPU count)",
     )
     args = parser.parse_args()
@@ -108,7 +114,8 @@ def main():
     # -------------------------------------------------
 
     print("Fetching match IDs (duration 15 to 60 min)...")
-    match_ids = con.execute("""
+    match_ids = (
+        con.execute("""
         WITH match_durations AS (
             SELECT
                 matchId,
@@ -120,7 +127,10 @@ def main():
         FROM match_durations
         WHERE duration_minutes BETWEEN 15 AND 60
         ORDER BY matchId
-    """).df()["matchId"].tolist()
+    """)
+        .df()["matchId"]
+        .tolist()
+    )
 
     print(f"Found {len(match_ids)} matches (15 to 60 min).")
 
@@ -134,7 +144,9 @@ def main():
     else:
         selected_match_ids = match_ids[:N_MATCHES]
 
-    print(f"Processing {len(selected_match_ids)} matches with {args.workers} workers...")
+    print(
+        f"Processing {len(selected_match_ids)} matches with {args.workers} workers..."
+    )
 
     # -------------------------------------------------
     # Optional: clean previous runs of same grammar
@@ -204,7 +216,6 @@ def main():
     with open(vocab_path, "w") as f:
         json.dump(vocab, f, indent=2)
     print(f"Vocabulary saved to {vocab_path}")
-
 
     # Close connection at the end
     con.close()

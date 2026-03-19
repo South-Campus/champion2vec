@@ -21,7 +21,11 @@ from champion2vec.clustering_utils import (
     apply_tsne,
     compute_and_report_clustering_metrics,
 )
-from champion2vec.utils import champion_id_to_name, champion_id_to_tag, participant_id_to_position
+from champion2vec.utils import (
+    champion_id_to_name,
+    champion_id_to_tag,
+    participant_id_to_position,
+)
 from champion2vec.constants import DATA_DIR, MODEL_DIR
 
 SEED = 42
@@ -48,13 +52,18 @@ def _discover_databases() -> dict[str, Path]:
 def _discover_models() -> dict[str, Path]:
     if not MODEL_DIR.exists():
         return {}
-    return {p.name: p for p in sorted(MODEL_DIR.iterdir()) if (p / "config.json").exists()}
+    return {
+        p.name: p for p in sorted(MODEL_DIR.iterdir()) if (p / "config.json").exists()
+    }
 
 
 @st.cache_data(show_spinner=False)
 def _load_data(db_path: str, row_limit: int) -> pd.DataFrame:
     con = duckdb.connect(db_path, read_only=True)
-    df = con.execute(f"SELECT match_id, participant_id, header, text FROM {TABLE} LIMIT ?", [row_limit]).df()
+    df = con.execute(
+        f"SELECT match_id, participant_id, header, text FROM {TABLE} LIMIT ?",
+        [row_limit],
+    ).df()
     con.close()
 
     df = df[df["text"].str.len() > 0].reset_index(drop=True)
@@ -84,7 +93,9 @@ def _load_model(model_path: str, device_type: str):
     return tokenizer, model
 
 
-def _compute_embeddings(texts, tokenizer, model, device, batch_size, pooling) -> np.ndarray:
+def _compute_embeddings(
+    texts, tokenizer, model, device, batch_size, pooling
+) -> np.ndarray:
     max_len = _get_max_input_length(model)
     pool_fn = attention_max_pool if pooling == "max" else attention_average_pool
     chunks = []
@@ -95,7 +106,10 @@ def _compute_embeddings(texts, tokenizer, model, device, batch_size, pooling) ->
     for i, start in enumerate(range(0, len(texts), batch_size)):
         encoded = tokenizer(
             texts[start : start + batch_size],
-            return_tensors="pt", padding=True, truncation=True, max_length=max_len,
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+            max_length=max_len,
         )
         encoded = {k: v.to(device) for k, v in encoded.items()}
 
@@ -111,7 +125,9 @@ def _compute_embeddings(texts, tokenizer, model, device, batch_size, pooling) ->
     return np.vstack(chunks)
 
 
-def _average_embeddings_by_champion(df: pd.DataFrame, embeddings: np.ndarray) -> tuple[pd.DataFrame, np.ndarray]:
+def _average_embeddings_by_champion(
+    df: pd.DataFrame, embeddings: np.ndarray
+) -> tuple[pd.DataFrame, np.ndarray]:
     if embeddings.shape[0] != len(df):
         raise ValueError("Embedding count does not match dataframe rows.")
 
@@ -154,7 +170,11 @@ def _scatter(df, color_by, title):
     else:
         sorted_clusters = None
 
-    hover_data = {c: True for c in ("cluster_id", "position", "role", "tags", "champion_name") if c in plot_df.columns}
+    hover_data = {
+        c: True
+        for c in ("cluster_id", "position", "role", "tags", "champion_name")
+        if c in plot_df.columns
+    }
     hover_data["tsne_x"] = ":.4f"
     hover_data["tsne_y"] = ":.4f"
 
@@ -166,7 +186,9 @@ def _scatter(df, color_by, title):
         hover_data=hover_data,
         title=title,
         color_discrete_sequence=px.colors.qualitative.Bold,
-        category_orders={color_by: sorted_clusters} if sorted_clusters is not None else {},
+        category_orders={color_by: sorted_clusters}
+        if sorted_clusters is not None
+        else {},
     )
 
     fig.update_traces(
@@ -237,11 +259,19 @@ def main():
 
     with st.sidebar:
         st.header("Settings")
-        db_name = st.selectbox("Database", list(databases) or ["(no .duckdb files found)"])
+        db_name = st.selectbox(
+            "Database", list(databases) or ["(no .duckdb files found)"]
+        )
         model_name = st.selectbox("Model", list(models) or ["(no models found)"])
-        total_rows = _get_player_text_row_count(str(databases[db_name])) if db_name in databases else 0
+        total_rows = (
+            _get_player_text_row_count(str(databases[db_name]))
+            if db_name in databases
+            else 0
+        )
         if total_rows is None:
-            st.warning(f"No `{TABLE}` table found in the selected database. Please choose a database with processed data.")
+            st.warning(
+                f"No `{TABLE}` table found in the selected database. Please choose a database with processed data."
+            )
             total_rows = 0
         else:
             st.caption(f"Total `{TABLE}` rows: {total_rows:,}")
@@ -252,7 +282,7 @@ def main():
             row_limit = 0
         else:
             row_limit = st.slider("Row limit", row_min, total_rows, row_default)
-        pca_n = st.slider("PCA components", 2, 512, 50)        
+        pca_n = st.slider("PCA components", 2, 512, 50)
         batch_size = st.number_input("Batch size", 1, 256, 16)
         pooling = st.radio("Pooling", ["max", "average"], horizontal=True)
         run = st.button("Run Analysis", type="primary")
@@ -275,10 +305,14 @@ def main():
             tokenizer, model = _load_model(model_path, device.type)
 
         with st.spinner("Computing embeddings…"):
-            row_embeddings = _compute_embeddings(df["text"].tolist(), tokenizer, model, device, batch_size, pooling)
+            row_embeddings = _compute_embeddings(
+                df["text"].tolist(), tokenizer, model, device, batch_size, pooling
+            )
 
         with st.spinner("Finalizing champion embeddings…"):
-            champion_df, embeddings = _average_embeddings_by_champion(df, row_embeddings)
+            champion_df, embeddings = _average_embeddings_by_champion(
+                df, row_embeddings
+            )
 
         gmm_n = champion_df["position"].nunique()
         with st.spinner("Clustering…"):
@@ -286,25 +320,35 @@ def main():
             tsne_out = apply_tsne(embeddings, n_components=2, random_seed=SEED)
             clusters = apply_gmm(embeddings, n_components=gmm_n, random_seed=SEED)
             with st.spinner("Computing clustering metrics…"):
-                metric_payload = compute_and_report_clustering_metrics(clusters, champion_df["position"], f"{pooling}_position")
+                metric_payload = compute_and_report_clustering_metrics(
+                    clusters, champion_df["position"], f"{pooling}_position"
+                )
                 contingency_table = metric_payload.get(
                     "cluster_position_contingency",
                     metric_payload.get("cluster_role_contingency"),
                 )
                 metrics = {
-                    k: v for k, v in metric_payload.items()
-                    if k not in {"cluster_position_contingency", "cluster_role_contingency"}
+                    k: v
+                    for k, v in metric_payload.items()
+                    if k
+                    not in {"cluster_position_contingency", "cluster_role_contingency"}
                 }
 
-        result_df = champion_df[["champion_id", "champion_name", "position", "tags"]].copy()
+        result_df = champion_df[
+            ["champion_id", "champion_name", "position", "tags"]
+        ].copy()
         result_df["cluster_id"] = clusters
         result_df["tsne_x"] = tsne_out[:, 0].astype(np.float64)
         result_df["tsne_y"] = tsne_out[:, 1].astype(np.float64)
 
         st.session_state["results"] = dict(
-            df=result_df, metrics=metrics,
+            df=result_df,
+            metrics=metrics,
             contingency_table=contingency_table,
-            pooling=pooling, gmm_n=gmm_n, pca_shape=pca_out.shape, tsne_shape=tsne_out.shape,
+            pooling=pooling,
+            gmm_n=gmm_n,
+            pca_shape=pca_out.shape,
+            tsne_shape=tsne_out.shape,
         )
 
     # --- Display results ---
@@ -321,11 +365,13 @@ def main():
 
     metrics_df = pd.DataFrame([res["metrics"]])
     st.dataframe(
-        metrics_df.style.format({
-            "best_mapped_accuracy": "{:.1%}",
-            "purity": "{:.1%}",
-            "ari": "{:.2f}",
-        }),
+        metrics_df.style.format(
+            {
+                "best_mapped_accuracy": "{:.1%}",
+                "purity": "{:.1%}",
+                "ari": "{:.2f}",
+            }
+        ),
         use_container_width=True,
     )
     contingency_table = res.get("contingency_table")
@@ -349,7 +395,7 @@ def main():
           More robust than purity since it accounts for random clustering baseline.
         """
     )
-    
+
     for color in ("position", "cluster_id", "tags"):
         st.plotly_chart(
             _scatter(res["df"], color, f"t-SNE by {color}"),

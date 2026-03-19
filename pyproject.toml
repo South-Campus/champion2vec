@@ -43,9 +43,11 @@ where = ["src"]
 [tool.uv]
 package = true
 
-# Tell uv to install PyTorch from CUDA 13 index
+# Use CUDA wheels on Linux/Windows; let macOS resolve torch from PyPI.
 [tool.uv.sources]
-torch = { index = "pytorch-cu130"}
+torch = [
+    { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
 
 [[tool.uv.index]]
 name = "pytorch-cu130"

@@ -17,7 +17,6 @@ import duckdb
 from tqdm import tqdm
 import pyarrow as pa
 from champion2vec.constants import DATA_DIR, DATASET_NAME
-from pathlib import Path
 
 logging.basicConfig(
     level=logging.INFO,
@@ -52,25 +51,31 @@ PROGRESS_TABLE = "ingestion_progress"
 # Column selection
 # -------------------------------------------------
 
-positions = ["positionX_"+str(i) for i in range(1,11)] + ["positionY_"+str(i) for i in range(1,11)]
-minion_killed = ["minionsKilled_"+str(i) for i in range(1,11)] + ["jungleMinionsKilled_"+str(i) for i in range(1,11)]
+positions = ["positionX_" + str(i) for i in range(1, 11)] + [
+    "positionY_" + str(i) for i in range(1, 11)
+]
+minion_killed = ["minionsKilled_" + str(i) for i in range(1, 11)] + [
+    "jungleMinionsKilled_" + str(i) for i in range(1, 11)
+]
 
-championIds = ["championId_"+str(i) for i in range(1,11)]
-currentGolds = ["currentGold_"+str(i) for i in range(1,11)]
+championIds = ["championId_" + str(i) for i in range(1, 11)]
+currentGolds = ["currentGold_" + str(i) for i in range(1, 11)]
 
 TEXT_COLS = ["matchId", "type", "monsterType", "wardType"]
 
 INT_COLS = ["timestamp", "eventId", "itemId", "participantId", "victimId", "numberOfAssists", "skillSlot", "level", "positionX", "positionY"] + positions + minion_killed + championIds + currentGolds
 
 COLS = TEXT_COLS + INT_COLS
+
+
 def duckdb_type(col: str) -> str:
     if col in TEXT_COLS:
         return "TEXT"
     return "INTEGER"
 
-columns_sql = ",\n    ".join(
-        f"{col} {duckdb_type(col)}" for col in COLS
-    )
+
+columns_sql = ",\n    ".join(f"{col} {duckdb_type(col)}" for col in COLS)
+
 
 # -------------------------------------------------
 # Table management
@@ -112,13 +117,16 @@ def get_rows_ingested(con, split_name: str) -> int:
 
 
 def update_progress(con, split_name: str, rows_ingested: int, completed: bool = False):
-    con.execute(f"""
+    con.execute(
+        f"""
         INSERT INTO {PROGRESS_TABLE} (split, rows_ingested, completed)
         VALUES (?, ?, ?)
         ON CONFLICT (split) DO UPDATE
         SET rows_ingested = excluded.rows_ingested,
             completed = excluded.completed
-    """, [split_name, rows_ingested, completed])
+    """,
+        [split_name, rows_ingested, completed],
+    )
 
 
 def get_split_total_rows(split_name: str) -> int | None:
@@ -132,9 +140,11 @@ def get_split_total_rows(split_name: str) -> int | None:
         logger.warning(f"Could not fetch split info for '{split_name}': {e}")
     return None
 
+
 # -------------------------------------------------
 # Ingestion
 # -------------------------------------------------
+
 
 def ingest_split(con, split_name: str):
     if split_already_done(con, split_name):
@@ -206,9 +216,7 @@ def ingest_split(con, split_name: str):
     if batch:
         table = pa.Table.from_pylist(batch)
         con.register("batch_table", table)
-        con.execute(
-            f"INSERT OR IGNORE INTO {TABLE_NAME} SELECT * FROM batch_table"
-        )
+        con.execute(f"INSERT OR IGNORE INTO {TABLE_NAME} SELECT * FROM batch_table")
         inserted += len(batch)
         pbar.update(1)
 
@@ -217,27 +225,35 @@ def ingest_split(con, split_name: str):
     update_progress(con, split_name, inserted, completed=True)
     logger.info(f"Finished split {split_name}: {inserted} total rows ingested.")
 
+
 # -------------------------------------------------
 # Main pipeline
 # -------------------------------------------------
+
 
 def get_db_path(splits: list[str]) -> str:
     """Generate DB path based on splits being downloaded."""
     if set(splits) == set(VALID_SPLITS):
         return DATA_DIR / "all_regions_all_rows.duckdb"
-    
+
     if len(splits) == 1:
         return DATA_DIR / f"{splits[0]}_all_rows.duckdb"
-    else:       # This shouldn't happen since parser only takes one split or all
+    else:  # This shouldn't happen since parser only takes one split or all
         splits_str = "_".join(sorted(splits))
         return DATA_DIR / f"{splits_str}_all_rows.duckdb"
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Download events data from HuggingFace")
+    parser = argparse.ArgumentParser(
+        description="Download events data from HuggingFace"
+    )
     parser.add_argument("--all", action="store_true", help="Download all splits")
-    parser.add_argument("--split", type=str, help=f"Download specific split. Options: {VALID_SPLITS}")
-    parser.add_argument("--fresh", action="store_true", help="Drop existing tables and start fresh")
+    parser.add_argument(
+        "--split", type=str, help=f"Download specific split. Options: {VALID_SPLITS}"
+    )
+    parser.add_argument(
+        "--fresh", action="store_true", help="Drop existing tables and start fresh"
+    )
     args = parser.parse_args()
 
     if not args.all and not args.split:
@@ -270,7 +286,9 @@ def main():
     ensure_events_table(con)
 
     # Log existing progress for visibility
-    existing = con.execute(f"SELECT split, rows_ingested, completed FROM {PROGRESS_TABLE}").fetchall()
+    existing = con.execute(
+        f"SELECT split, rows_ingested, completed FROM {PROGRESS_TABLE}"
+    ).fetchall()
     if existing:
         logger.info("Existing ingestion progress found:")
         for split, rows, done in existing:
@@ -284,6 +302,7 @@ def main():
     logger.info("All splits ingested successfully.")
     logger.info(f"DuckDB path:  {db_path}")
     logger.info(f"DuckDB table: {TABLE_NAME}")
+
 
 if __name__ == "__main__":
     main()

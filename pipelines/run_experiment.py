@@ -22,7 +22,11 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Whitespace
 from tokenizers.processors import TemplateProcessing
 
-from champion2vec.experiment_config import ExperimentConfig, load_config, compute_metrics
+from champion2vec.experiment_config import (
+    ExperimentConfig,
+    load_config,
+    compute_metrics,
+)
 import champion2vec.constants as const
 from champion2vec.events2text import get_non_maskable_tokens, get_grammar_config
 import logging
@@ -39,6 +43,7 @@ Example:
 """
 
 logger = logging.getLogger(__name__)
+
 
 def _format_log_items(logs: dict) -> str:
     log_items = []
@@ -88,11 +93,11 @@ def _log_training_summary(trainer: Trainer) -> None:
     logger.info(f"Best model checkpoint: {state.best_model_checkpoint}")
     logger.info("=" * 80)
 
+
 # -------------------------
 # Collator (Longformer needs global attention mask)
 # -------------------------
 class SelectiveMLMCollator(DataCollatorForLanguageModeling):
-
     def __init__(self, non_maskable_ids, **kwargs):
         super().__init__(**kwargs)
         self.non_maskable_ids = non_maskable_ids
@@ -126,10 +131,13 @@ class SelectiveMLMCollator(DataCollatorForLanguageModeling):
             & masked_indices
             & ~indices_replaced
         )
-        random_words = torch.randint(self.tokenizer.vocab_size, labels.shape, dtype=torch.long)
+        random_words = torch.randint(
+            self.tokenizer.vocab_size, labels.shape, dtype=torch.long
+        )
         inputs[indices_random] = random_words[indices_random]
 
         return inputs, labels
+
 
 class LongformerMLMCollator(SelectiveMLMCollator):
     def __init__(self, max_allowed_len: int, **kwargs):
@@ -153,6 +161,7 @@ class LongformerMLMCollator(SelectiveMLMCollator):
 
         return batch
 
+
 # -------------------------
 # Tokenizer
 # -------------------------
@@ -169,7 +178,7 @@ def build_tokenizer(vocab_name: str) -> PreTrainedTokenizerFast:
     backend.pre_tokenizer = Whitespace()
 
     backend.post_processor = TemplateProcessing(
-        single="[CLS] $A [SEP]", # automatically puts CLS and SEP tokens around each sequence, and handles truncation if needed
+        single="[CLS] $A [SEP]",  # automatically puts CLS and SEP tokens around each sequence, and handles truncation if needed
         special_tokens=[
             ("[CLS]", vocab["[CLS]"]),
             ("[SEP]", vocab["[SEP]"]),
@@ -184,8 +193,9 @@ def build_tokenizer(vocab_name: str) -> PreTrainedTokenizerFast:
         sep_token="[SEP]",
         mask_token="[MASK]",
     )
-    
+
     return tok
+
 
 # Model shouldn't try to predict minutes, state, event or inventory tokens, so we will exclude those from masking in MLM objective
 def get_non_maskable_token_ids(tokenizer, grammar_config):
@@ -194,14 +204,15 @@ def get_non_maskable_token_ids(tokenizer, grammar_config):
     vocab = tokenizer.get_vocab()
     return {vocab[tok] for tok in non_maskable_tokens if tok in vocab}
 
+
 # -------------------------
-# Dataset tokenization 
+# Dataset tokenization
 # -------------------------
 def build_tokenized_datasets(
     df,
     text_col: str,
     tokenizer: PreTrainedTokenizerFast,
-    max_length: int,    
+    max_length: int,
     test_size: float,
     seed: int,
 ):
@@ -214,16 +225,19 @@ def build_tokenized_datasets(
     def tok_fn(batch):
         return tokenizer(
             batch[text_col],
-            truncation=True, # sequences longer than max_length will be truncated, but shorter ones won't be padded (padding done in collator)
+            truncation=True,  # sequences longer than max_length will be truncated, but shorter ones won't be padded (padding done in collator)
             max_length=max_length,
             padding=False,  # dynamic padding in collator (collator will pad to max length in batch, max length will differ per batch, but will never exceed max_length for any batch)
-            add_special_tokens=True, 
-            return_attention_mask=True, # attention mask 1/0 for real tokens vs padding, needed for attention mechanisms to ignore padded tokens
+            add_special_tokens=True,
+            return_attention_mask=True,  # attention mask 1/0 for real tokens vs padding, needed for attention mechanisms to ignore padded tokens
         )
 
-    tokenized = ds.map(tok_fn, batched=True, remove_columns=[text_col], desc="Tokenizing")
+    tokenized = ds.map(
+        tok_fn, batched=True, remove_columns=[text_col], desc="Tokenizing"
+    )
     split = tokenized.train_test_split(test_size=test_size, seed=seed)
     return split["train"], split["test"]
+
 
 # -------------------------
 # Collation
@@ -243,7 +257,9 @@ def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
             tokenizer=tokenizer,
             mlm=True,
             mlm_probability=cfg.pretrain.mlm_probability,
-            pad_to_multiple_of=attention_window[0],  # keep padding aligned with Longformer window
+            pad_to_multiple_of=attention_window[
+                0
+            ],  # keep padding aligned with Longformer window
             max_allowed_len=cfg.pretrain.max_length,
             non_maskable_ids=non_maskable_ids,
         )
@@ -260,7 +276,7 @@ def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
 
 
 # -------------------------
-# Create Model with Pretraining Config 
+# Create Model with Pretraining Config
 # -------------------------
 def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
     m = cfg.model
@@ -269,7 +285,9 @@ def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
 
     if model_type == "longformer":
         # Longformer (RoBERTa-style positions) needs extra slots beyond sequence length.
-        max_pos = cfg.pretrain.max_length + max(cfg.model.attention_window) + 2  # +2 for [CLS] and [SEP]
+        max_pos = (
+            cfg.pretrain.max_length + max(cfg.model.attention_window) + 2
+        )  # +2 for [CLS] and [SEP]
     else:
         max_pos = cfg.pretrain.max_length
 
@@ -317,6 +335,7 @@ def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
 
     raise ValueError(f"Unsupported model_type: {m.model_type}")
 
+
 def train_with_configuration(
     model,
     collator,
@@ -354,8 +373,9 @@ def train_with_configuration(
 
     return trainer
 
+
 # -------------------------
-# One-stop runner 
+# One-stop runner
 # -------------------------
 def run_one_experiment(
     cfg: ExperimentConfig,
@@ -369,28 +389,37 @@ def run_one_experiment(
             WHERE grammar_version = ?
             """
     df = con.execute(query, [cfg.data.grammar_version]).df()
-    logger.info("Loaded %d rows with grammar_version=%s", len(df), cfg.data.grammar_version)
+    logger.info(
+        "Loaded %d rows with grammar_version=%s", len(df), cfg.data.grammar_version
+    )
 
     vocab_name = f"vocab_{cfg.data.grammar_version}"
     tok = build_tokenizer(vocab_name=vocab_name)
-    logger.info("Word-level tokenization is completed with vocab: %s", vocab_name)                    
-    
+    logger.info("Word-level tokenization is completed with vocab: %s", vocab_name)
+
     train_ds, eval_ds = build_tokenized_datasets(
         df=df,
         text_col=cfg.data.text_col,
         tokenizer=tok,
-        max_length=cfg.pretrain.max_length,                
+        max_length=cfg.pretrain.max_length,
         test_size=cfg.data.test_size,
         seed=cfg.data.seed,
     )
     logger.info(f"max seq length for tokenized dataset: {cfg.pretrain.max_length}")
-    logger.info(f"Tokenized dataset sample sizes: train={len(train_ds)}, eval={len(eval_ds)}")    
-    
+    logger.info(
+        f"Tokenized dataset sample sizes: train={len(train_ds)}, eval={len(eval_ds)}"
+    )
+
     model = create_model(cfg, tok)
     collator = build_collator(cfg, tok)
 
     logger.info(f"Model config arguments: {model.config}")
-    logger.info("Collator: %s | mlm_prob=%.2f | pad_multiple=%s", type(collator).__name__, cfg.pretrain.mlm_probability, getattr(collator, "pad_to_multiple_of", None))
+    logger.info(
+        "Collator: %s | mlm_prob=%.2f | pad_multiple=%s",
+        type(collator).__name__,
+        cfg.pretrain.mlm_probability,
+        getattr(collator, "pad_to_multiple_of", None),
+    )
 
     trainer = train_with_configuration(
         model=model,
@@ -407,11 +436,16 @@ def run_one_experiment(
 
     return trainer
 
+
 def main():
-    p = argparse.ArgumentParser()    
-    p.add_argument("--config", required=True, help="Config name inside ./configs (e.g. model or model.yaml)")
+    p = argparse.ArgumentParser()
+    p.add_argument(
+        "--config",
+        required=True,
+        help="Config name inside ./configs (e.g. model or model.yaml)",
+    )
     args = p.parse_args()
-    
+
     cfg = load_config(args.config)
 
     cuda_enabled = torch.cuda.is_available()
@@ -439,22 +473,22 @@ def main():
     train_cfg["dataloader_num_workers"] = 4 if cuda_enabled else 0
     train_cfg["dataloader_pin_memory"] = cuda_enabled
     training_args = TrainingArguments(**train_cfg)
-    
+
     # Create a timestamp for this experiment run
     timestamp = time.strftime("%Y.%m.%d_%H-%M-%S", time.localtime())
-    
+
     # Single log file for all text logs
-    log_filename = f'experiments/logs/{args.config}_{timestamp}.log'
-    
+    log_filename = f"experiments/logs/{args.config}_{timestamp}.log"
+
     # Ensure parent directory exists
-    os.makedirs('experiments/logs', exist_ok=True)
+    os.makedirs("experiments/logs", exist_ok=True)
 
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(message)s",
         handlers=[
-            logging.FileHandler(log_filename, mode='w'),
-        ]
+            logging.FileHandler(log_filename, mode="w"),
+        ],
     )
 
     logger.info("=" * 80)
@@ -468,6 +502,7 @@ def main():
     logger.info("=" * 80)
     logger.info("Experiment completed successfully!")
     logger.info("=" * 80)
+
 
 if __name__ == "__main__":
     main()
