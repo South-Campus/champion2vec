@@ -80,6 +80,7 @@ def get_grammar_config(name: str) -> GrammarConfig:
 EVENT_TYPES = (
     "CHAMPION_KILL",
     "CHAMPION_ASSIST",
+    "RESPAWN",
     "ITEM_PURCHASED",
     "ITEM_UNDO",
     "ITEM_SOLD",
@@ -361,6 +362,9 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
                 line += map_pid_to_token(row["victimId"], participant_id) + " "
                 line += f"ASSISTS_{row['numberOfAssists']} "
                 line += eventPosition
+            # Respawn
+            elif eventType == "RESPAWN":
+                line += ""  # Do nothing.
 
             # Building events
             elif eventType == "BUILDING_KILL" or eventType == "BUILDING_ASSIST":
