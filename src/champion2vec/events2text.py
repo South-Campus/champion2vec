@@ -83,6 +83,7 @@ EVENT_TYPES = (
     'ITEM_SOLD',
     'ITEM_DESTROYED',
     'LEVEL_UP',
+    'SKILL_LEVEL_UP',
     'WARD_PLACED',
     'WARD_KILL',
     'ELITE_MONSTER_KILL',
@@ -141,6 +142,33 @@ def cs_jungle_diff_to_bin(diff):
     return bin_value(diff, CS_JUNGLE_DIFF_BINS, "CSJ_DIFF", zero_token="CSJ_DIFF_0")
 def gold_diff_to_bin(diff):
     return bin_value(diff, GOLD_DIFF_BINS, "GOLD_DIFF", zero_token="GOLD_DIFF_0")
+
+# PID to Role mapping
+
+PID_TO_ROLE = {
+    1: "TOP",
+    2: "JUNGLE",
+    3: "MID",
+    4: "BOT",
+    5: "SUPPORT",
+}
+
+def map_pid_to_token(target_pid, perspective_pid):
+    # determine ally team
+    if perspective_pid <= 5:
+        ally_team = set(range(1, 6))
+    else:
+        ally_team = set(range(6, 11))
+
+    # determine role (normalize to 1–5)
+    role_idx = ((target_pid - 1) % 5) + 1
+    role = PID_TO_ROLE[role_idx]
+
+    # determine ally/enemy
+    if target_pid in ally_team:
+        return f"ALLY_{role}"
+    else:
+        return f"ENEMY_{role}"
 
 # ---------------------------------------------#
 # Player Events to Text -----------------------#
@@ -235,12 +263,16 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
 
             line = f"EVENT {eventType} "
 
-            # Ward and Level events
+            # Ward events
             if eventType == 'WARD_PLACED' or eventType == 'WARD_KILL':
                 line += f"{row['wardType']} "
+            
+            # Level Events
             elif eventType == 'LEVEL_UP':
                 level = row['level']
                 line += f"TO_{level} "
+            elif eventType == 'SKILL_LEVEL_UP':
+                line += f"SKILL_{row['skillSlot']} "
             
             # Inventory events
             elif eventType == 'ITEM_PURCHASED' or eventType == 'ITEM_SOLD' or eventType == 'ITEM_DESTROYED':
@@ -275,16 +307,25 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
             # Elite Monster events
             elif eventType == 'ELITE_MONSTER_KILL' or eventType == 'ELITE_MONSTER_ASSIST':
                 line += f"{row['monsterType']} "
+                line += f"ASSISTS_{row['numberOfAssists']} "
                 line += eventPosition
 
             # Kills and Assists
             elif eventType == 'CHAMPION_KILL' or eventType == 'CHAMPION_ASSIST':
-                line += f"PID_{row['victimId']} "
+                line += map_pid_to_token(row['victimId'], participant_id) + " "
+                line += f"ASSISTS_{row['numberOfAssists']} "
                 line += eventPosition
-            
-            # Remaining; Building Related Events
+
+            # Building events
+            elif eventType == 'BUILDING_KILL' or eventType == 'BUILDING_ASSIST':
+                line += f"ASSISTS_{row['numberOfAssists']} "
+                line += eventPosition
+            elif eventType == 'TURRET_PLATE_DESTROYED':
+                line += eventPosition
+
             else:
-                line += eventPosition
+                print(f"[WARN] Unknown event: {eventType}")
+                continue
                 
             text += line + "\n"
 
@@ -345,14 +386,25 @@ def build_vocab(grammar_config, items=item_ids ,champions=champion_ids):
         tokens.add(f"MIN_{m}")
 
     # Levels
-    for lvl in range(1, 19):
-        if grammar_config.include_state:
+    if grammar_config.include_state:
+        for lvl in range(1, 19):
             tokens.add(f"LEVEL_{lvl}")
+    for lvl in range(2, 19):
         tokens.add(f"TO_{lvl}")
 
     # Participants
-    for pid in range(1, 11):
-        tokens.add(f"PID_{pid}")
+    roles = PID_TO_ROLE.values()
+    for role in roles:
+        #tokens.add(f"ALLY_{role}")     # not used
+        tokens.add(f"ENEMY_{role}")
+
+    # Assist Tokens
+    for a in range(0, 11):
+        tokens.add(f"ASSISTS_{a}")
+
+    # Skill tokens
+    for s in range(1, 5):
+        tokens.add(f"SKILL_{s}")
 
     # STATE TOKENS
     if grammar_config.include_state:

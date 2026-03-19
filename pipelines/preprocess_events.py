@@ -46,7 +46,7 @@ def process_match(db_path_str, match_id):
               AND NOT (type IN ('WARD_PLACED','WARD_KILL') AND wardType = 'UNDEFINED')          
               AND participantId IS NOT NULL
               AND participantId BETWEEN 1 AND 10
-            ORDER BY timestamp ASC
+            ORDER BY timestamp ASC, eventId ASC
         """, [match_id]).df()
 
         if game.empty:
