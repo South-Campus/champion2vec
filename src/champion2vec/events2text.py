@@ -116,6 +116,8 @@ def bin_value(value, bins, prefix, zero_token=None):
                 return f"{prefix}_LT_{int(upper)}"  # LT = Less Than
             elif upper == float("inf"):
                 return f"{prefix}_{int(lower)}_PLUS"
+            elif value < 0:
+                return f"{prefix}_NEG_{abs(int(lower))}_{abs(int(upper) - 1)}"  # negative values get a NEG prefix to avoid '-', ex: GOLD_DIFF_-500_-400, this can cause issues in tokenization.
             else:
                 return f"{prefix}_{int(lower)}_{int(upper) - 1}"
 

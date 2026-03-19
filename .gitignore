@@ -13,3 +13,5 @@ artifacts/runs/**/*.bin
 artifacts/runs/**/*.safetensors
 artifacts/runs/**/optimizer.pt
 artifacts/runs/**/training_args.bin
+
+notebooks/testing.ipynb
