@@ -243,7 +243,9 @@ def build_tokenized_datasets(
 # Collation
 # -------------------------
 def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
-    non_maskable_ids = get_non_maskable_token_ids(tokenizer, get_grammar_config(cfg.data.grammar_version))
+    non_maskable_ids = get_non_maskable_token_ids(
+        tokenizer, get_grammar_config(cfg.data.grammar_version)
+    )
     model_type = cfg.model.model_type
     if model_type == "longformer":
         attention_window = cfg.model.attention_window

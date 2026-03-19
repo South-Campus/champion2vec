@@ -63,7 +63,24 @@ currentGolds = ["currentGold_" + str(i) for i in range(1, 11)]
 
 TEXT_COLS = ["matchId", "type", "monsterType", "wardType"]
 
-INT_COLS = ["timestamp", "eventId", "itemId", "participantId", "victimId", "numberOfAssists", "skillSlot", "level", "positionX", "positionY"] + positions + minion_killed + championIds + currentGolds
+INT_COLS = (
+    [
+        "timestamp",
+        "eventId",
+        "itemId",
+        "participantId",
+        "victimId",
+        "numberOfAssists",
+        "skillSlot",
+        "level",
+        "positionX",
+        "positionY",
+    ]
+    + positions
+    + minion_killed
+    + championIds
+    + currentGolds
+)
 
 COLS = TEXT_COLS + INT_COLS
 

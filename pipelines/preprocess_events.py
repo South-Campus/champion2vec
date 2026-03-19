@@ -22,11 +22,13 @@ Example:
 """
 
 
-GRAMMAR_CONFIG = e2t.GRAMMAR_V4             # currently used one, this will be manual versioning for now.
+GRAMMAR_CONFIG = (
+    e2t.GRAMMAR_V4
+)  # currently used one, this will be manual versioning for now.
 GRAMMAR_NAME = GRAMMAR_CONFIG.name
 
-N_MATCHES = 50              # number of matches to process
-RANDOM_SAMPLE = False       # deterministic vs random sampling
+N_MATCHES = 50  # number of matches to process
+RANDOM_SAMPLE = False  # deterministic vs random sampling
 RANDOM_SEED = 42
 
 
@@ -48,7 +50,9 @@ def process_match(db_path_str, match_id):
               AND participantId IS NOT NULL
               AND participantId BETWEEN 1 AND 10
             ORDER BY timestamp ASC, eventId ASC
-        """, [match_id]).df()
+        """,
+            [match_id],
+        ).df()
 
         if game.empty:
             return []
@@ -57,17 +61,21 @@ def process_match(db_path_str, match_id):
         rows = []
         for pid in participants:
             try:
-                header, text = e2t.player_events_to_text(game, pid, grammar_config=GRAMMAR_CONFIG)
+                header, text = e2t.player_events_to_text(
+                    game, pid, grammar_config=GRAMMAR_CONFIG
+                )
             except Exception as e:
                 print(f"[WARN] Failed match {match_id}, pid {pid}: {e}")
                 continue
-            rows.append((
-                match_id,
-                int(pid),
-                GRAMMAR_NAME,
-                header,
-                text,
-            ))
+            rows.append(
+                (
+                    match_id,
+                    int(pid),
+                    GRAMMAR_NAME,
+                    header,
+                    text,
+                )
+            )
         return rows
     finally:
         con.close()
@@ -210,7 +218,9 @@ def main():
         """).df()["itemId"]
     )
 
-    vocab = e2t.build_vocab(GRAMMAR_CONFIG, items=used_item_ids, champions=None)  # we don't include champions in the text, so no need to include them in the vocab
+    vocab = e2t.build_vocab(
+        GRAMMAR_CONFIG, items=used_item_ids, champions=None
+    )  # we don't include champions in the text, so no need to include them in the vocab
     print(f"Vocabulary size: {len(vocab)} tokens")
 
     with open(vocab_path, "w") as f:

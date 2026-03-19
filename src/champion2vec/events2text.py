@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from champion2vec.map_utils import position_to_region, ALL_REGION_TOKENS
 
+
 # Grammar versions
 @dataclass(frozen=True)
 class GrammarConfig:
@@ -13,9 +14,8 @@ class GrammarConfig:
 
     def __post_init__(self):
         if self.include_inventory and not self.include_state:
-            raise ValueError(
-                "include_inventory=True requires include_state=True"
-            )
+            raise ValueError("include_inventory=True requires include_state=True")
+
 
 GRAMMAR_V0 = GrammarConfig(
     name="state_inventory",
@@ -70,32 +70,35 @@ GRAMMAR_REGISTRY = {
     GRAMMAR_V4.name: GRAMMAR_V4,
 }
 
+
 def get_grammar_config(name: str) -> GrammarConfig:
     if name not in GRAMMAR_REGISTRY:
         raise ValueError(f"Unknown grammar version: {name}")
     return GRAMMAR_REGISTRY[name]
 
+
 EVENT_TYPES = (
-    'CHAMPION_KILL',
-    'CHAMPION_ASSIST',
-    'ITEM_PURCHASED',
-    'ITEM_UNDO',
-    'ITEM_SOLD',
-    'ITEM_DESTROYED',
-    'LEVEL_UP',
-    'SKILL_LEVEL_UP',
-    'WARD_PLACED',
-    'WARD_KILL',
-    'ELITE_MONSTER_KILL',
-    'ELITE_MONSTER_ASSIST',
-    'TURRET_PLATE_DESTROYED',
-    'BUILDING_KILL',
-    'BUILDING_ASSIST'
+    "CHAMPION_KILL",
+    "CHAMPION_ASSIST",
+    "ITEM_PURCHASED",
+    "ITEM_UNDO",
+    "ITEM_SOLD",
+    "ITEM_DESTROYED",
+    "LEVEL_UP",
+    "SKILL_LEVEL_UP",
+    "WARD_PLACED",
+    "WARD_KILL",
+    "ELITE_MONSTER_KILL",
+    "ELITE_MONSTER_ASSIST",
+    "TURRET_PLATE_DESTROYED",
+    "BUILDING_KILL",
+    "BUILDING_ASSIST",
 )
 
 # ---------------------------------------------#
 # Binning gold and CS into discrete categories #
 # ---------------------------------------------#
+
 
 def bin_value(value, bins, prefix, zero_token=None):
     if value is None:
@@ -110,14 +113,13 @@ def bin_value(value, bins, prefix, zero_token=None):
 
         if lower <= value < upper:
             if lower == float("-inf"):
-                return f"{prefix}_LT_{int(upper)}"      # LT = Less Than
+                return f"{prefix}_LT_{int(upper)}"  # LT = Less Than
             elif upper == float("inf"):
                 return f"{prefix}_{int(lower)}_PLUS"
             else:
-                return f"{prefix}_{int(lower)}_{int(upper)-1}"
+                return f"{prefix}_{int(lower)}_{int(upper) - 1}"
 
     return f"{prefix}_UNKNOWN"
-
 
 
 # STATE BINS
@@ -127,22 +129,48 @@ CS_BINS = [0] + list(range(1, 250 + 10, 10)) + [float("inf")]
 
 def gold_to_bin(gold):
     return bin_value(gold, GOLD_BINS, "GOLD")
+
+
 def cs_lane_to_bin(cs):
     return bin_value(cs, CS_BINS, "CS_LANE", zero_token="CS_LANE_0")
+
+
 def cs_jungle_to_bin(cs):
     return bin_value(cs, CS_BINS, "CS_JUNGLE", zero_token="CS_JUNGLE_0")
 
+
 # DIFF BINS
-GOLD_DIFF_BINS = [float("-inf"),-1100, -750, -550, -450, -300, -150, 0, 200, 300, 400, 500, 700, float("inf")]
+GOLD_DIFF_BINS = [
+    float("-inf"),
+    -1100,
+    -750,
+    -550,
+    -450,
+    -300,
+    -150,
+    0,
+    200,
+    300,
+    400,
+    500,
+    700,
+    float("inf"),
+]
 CS_LANE_DIFF_BINS = [0, 3, 6, 9, 12, float("inf")]
 CS_JUNGLE_DIFF_BINS = [0, 4, 8, float("inf")]
 
+
 def cs_lane_diff_to_bin(diff):
     return bin_value(diff, CS_LANE_DIFF_BINS, "CSL_DIFF", zero_token="CSL_DIFF_0")
+
+
 def cs_jungle_diff_to_bin(diff):
     return bin_value(diff, CS_JUNGLE_DIFF_BINS, "CSJ_DIFF", zero_token="CSJ_DIFF_0")
+
+
 def gold_diff_to_bin(diff):
     return bin_value(diff, GOLD_DIFF_BINS, "GOLD_DIFF", zero_token="GOLD_DIFF_0")
+
 
 # PID to Role mapping
 
@@ -153,6 +181,7 @@ PID_TO_ROLE = {
     4: "BOT",
     5: "SUPPORT",
 }
+
 
 def map_pid_to_token(target_pid, perspective_pid):
     # determine ally team
@@ -171,9 +200,11 @@ def map_pid_to_token(target_pid, perspective_pid):
     else:
         return f"ENEMY_{role}"
 
+
 # ---------------------------------------------#
 # Player Events to Text -----------------------#
 # ---------------------------------------------#
+
 
 def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
     if grammar_config is None:
@@ -186,28 +217,32 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
     include_item_destroyed = grammar_config.include_item_destruction
 
     # Takes timestamp sorted dataframe for a single game as input
-    header = f"GAMESTART PID_{participant_id} championID_{game_df.iloc[0]['championId_'+str(participant_id)]} gameID {game_df.iloc[0]['matchId']}\n"
+    header = f"GAMESTART PID_{participant_id} championID_{game_df.iloc[0]['championId_' + str(participant_id)]} gameID {game_df.iloc[0]['matchId']}\n"
     text = ""
     currentTime = None
     currentMinute = -1
-    
+
     if include_state_diff:
         # Initialize previous values for diff calculation
-        prev_creepsLane = game_df.iloc[0]['minionsKilled_'+str(participant_id)]             # 0
-        prev_creepsJungle = game_df.iloc[0]['jungleMinionsKilled_'+str(participant_id)]     # 0
-        prev_gold = game_df.iloc[0]['currentGold_'+str(participant_id)]                     # 500 (starting gold)
+        prev_creepsLane = game_df.iloc[0]["minionsKilled_" + str(participant_id)]  # 0
+        prev_creepsJungle = game_df.iloc[0][
+            "jungleMinionsKilled_" + str(participant_id)
+        ]  # 0
+        prev_gold = game_df.iloc[0][
+            "currentGold_" + str(participant_id)
+        ]  # 500 (starting gold)
 
     inventory = []
     inventory_history = []
     last_inventoy_action_time = -1
 
     level = 1
-    
+
     # Iterate through event rows
     for i, row in game_df.iterrows():
-        eventPosition = position_to_region(row['positionX'], row['positionY'])
-        eventType = row['type']
-        currentTime = row['timestamp']
+        eventPosition = position_to_region(row["positionX"], row["positionY"])
+        eventType = row["type"]
+        currentTime = row["timestamp"]
 
         # STATE or STATE_DIFF line
         if include_state or include_state_diff:
@@ -216,9 +251,9 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
                 currentMinute = minute
 
                 # Get current values for gold and CS
-                creepsLane = row['minionsKilled_'+str(participant_id)]
-                creepsJungle = row['jungleMinionsKilled_'+str(participant_id)]
-                currentGold = row['currentGold_'+str(participant_id)]
+                creepsLane = row["minionsKilled_" + str(participant_id)]
+                creepsJungle = row["jungleMinionsKilled_" + str(participant_id)]
+                currentGold = row["currentGold_" + str(participant_id)]
 
                 if include_state_diff and i != 0:  # Skip diff for the start of the game
                     gold_diff = currentGold - prev_gold
@@ -243,7 +278,10 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
                     cs_lane_bin = cs_lane_to_bin(creepsLane)
                     cs_jungle_bin = cs_jungle_to_bin(creepsJungle)
 
-                    playerPosition = position_to_region(row['positionX_'+str(participant_id)], row['positionY_'+str(participant_id)])
+                    playerPosition = position_to_region(
+                        row["positionX_" + str(participant_id)],
+                        row["positionY_" + str(participant_id)],
+                    )
 
                     inventory_str = " ".join([f"ITEM_{item}" for item in inventory])
                     text += (
@@ -258,28 +296,32 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
         # EVENTS
         if row["participantId"] == participant_id:
             # event line
-            if not(include_item_destroyed) and eventType == 'ITEM_DESTROYED':
+            if not (include_item_destroyed) and eventType == "ITEM_DESTROYED":
                 continue
 
             line = f"EVENT {eventType} "
 
             # Ward events
-            if eventType == 'WARD_PLACED' or eventType == 'WARD_KILL':
+            if eventType == "WARD_PLACED" or eventType == "WARD_KILL":
                 line += f"{row['wardType']} "
-            
+
             # Level Events
-            elif eventType == 'LEVEL_UP':
-                level = row['level']
+            elif eventType == "LEVEL_UP":
+                level = row["level"]
                 line += f"TO_{level} "
-            elif eventType == 'SKILL_LEVEL_UP':
+            elif eventType == "SKILL_LEVEL_UP":
                 line += f"SKILL_{row['skillSlot']} "
-            
+
             # Inventory events
-            elif eventType == 'ITEM_PURCHASED' or eventType == 'ITEM_SOLD' or eventType == 'ITEM_DESTROYED':
-                itemId = row['itemId']
-                
+            elif (
+                eventType == "ITEM_PURCHASED"
+                or eventType == "ITEM_SOLD"
+                or eventType == "ITEM_DESTROYED"
+            ):
+                itemId = row["itemId"]
+
                 if include_items:
-                    line += f"ITEM_{itemId} " 
+                    line += f"ITEM_{itemId} "
 
                 if currentTime != last_inventoy_action_time:
                     # save inventory state
@@ -313,22 +355,22 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
                 line += eventPosition
 
             # Kills and Assists
-            elif eventType == 'CHAMPION_KILL' or eventType == 'CHAMPION_ASSIST':
-                line += map_pid_to_token(row['victimId'], participant_id) + " "
+            elif eventType == "CHAMPION_KILL" or eventType == "CHAMPION_ASSIST":
+                line += map_pid_to_token(row["victimId"], participant_id) + " "
                 line += f"ASSISTS_{row['numberOfAssists']} "
                 line += eventPosition
 
             # Building events
-            elif eventType == 'BUILDING_KILL' or eventType == 'BUILDING_ASSIST':
+            elif eventType == "BUILDING_KILL" or eventType == "BUILDING_ASSIST":
                 line += f"ASSISTS_{row['numberOfAssists']} "
                 line += eventPosition
-            elif eventType == 'TURRET_PLATE_DESTROYED':
+            elif eventType == "TURRET_PLATE_DESTROYED":
                 line += eventPosition
 
             else:
                 print(f"[WARN] Unknown event: {eventType}")
                 continue
-                
+
             text += line + "\n"
 
         # Death event
@@ -343,6 +385,7 @@ def player_events_to_text(game_df, participant_id, grammar_config=GRAMMAR_V0):
 # ---------------------------------------------#
 # Vocabolary ----------------------------------#
 # ---------------------------------------------#
+
 
 def tokens_from_binning(bins, bin_fn, include_zero=False):
     tokens = set()
@@ -365,9 +408,11 @@ def tokens_from_binning(bins, bin_fn, include_zero=False):
 
     return tokens
 
+
 from champion2vec.utils import item_ids, champion_ids
 
-def build_vocab(grammar_config, items=item_ids ,champions=champion_ids):
+
+def build_vocab(grammar_config, items=item_ids, champions=champion_ids):
     SPECIAL_TOKENS = ["[PAD]", "[UNK]", "[MASK]", "[CLS]", "[SEP]"]
     tokens = set(SPECIAL_TOKENS)
 
@@ -397,7 +442,7 @@ def build_vocab(grammar_config, items=item_ids ,champions=champion_ids):
     # Participants
     roles = PID_TO_ROLE.values()
     for role in roles:
-        #tokens.add(f"ALLY_{role}")     # not used
+        # tokens.add(f"ALLY_{role}")     # not used
         tokens.add(f"ENEMY_{role}")
 
     # Assist Tokens
@@ -414,35 +459,38 @@ def build_vocab(grammar_config, items=item_ids ,champions=champion_ids):
         tokens.update(tokens_from_binning(CS_BINS, cs_lane_to_bin, include_zero=True))
         tokens.update(tokens_from_binning(CS_BINS, cs_jungle_to_bin, include_zero=True))
 
-        tokens.update([
-            "CS_LANE_UNKNOWN",
-            "CS_JUNGLE_UNKNOWN"
-        ])
+        tokens.update(["CS_LANE_UNKNOWN", "CS_JUNGLE_UNKNOWN"])
 
     # STATE DIFF TOKENS
     if grammar_config.include_state_diff:
-        tokens.update(tokens_from_binning(GOLD_DIFF_BINS, gold_diff_to_bin, include_zero=True))
-        tokens.update(tokens_from_binning(CS_LANE_DIFF_BINS, cs_lane_diff_to_bin, include_zero=True))
-        tokens.update(tokens_from_binning(CS_JUNGLE_DIFF_BINS, cs_jungle_diff_to_bin, include_zero=True))
+        tokens.update(
+            tokens_from_binning(GOLD_DIFF_BINS, gold_diff_to_bin, include_zero=True)
+        )
+        tokens.update(
+            tokens_from_binning(
+                CS_LANE_DIFF_BINS, cs_lane_diff_to_bin, include_zero=True
+            )
+        )
+        tokens.update(
+            tokens_from_binning(
+                CS_JUNGLE_DIFF_BINS, cs_jungle_diff_to_bin, include_zero=True
+            )
+        )
 
     # Static tokens (map + wards + monsters)
     tokens.update(ALL_REGION_TOKENS)
 
-    tokens.update([
-        "ATAKHAN",
-        "BARON_NASHOR",
-        "DRAGON",
-        "HORDE",
-        "RIFTHERALD"
-    ])
+    tokens.update(["ATAKHAN", "BARON_NASHOR", "DRAGON", "HORDE", "RIFTHERALD"])
 
-    tokens.update([
-        "BLUE_TRINKET",
-        "CONTROL_WARD",
-        "SIGHT_WARD",
-        "TEEMO_MUSHROOM",
-        "YELLOW_TRINKET",
-    ])
+    tokens.update(
+        [
+            "BLUE_TRINKET",
+            "CONTROL_WARD",
+            "SIGHT_WARD",
+            "TEEMO_MUSHROOM",
+            "YELLOW_TRINKET",
+        ]
+    )
 
     # Items (only if used)
     if grammar_config.include_items and items is not None:
@@ -460,6 +508,7 @@ def build_vocab(grammar_config, items=item_ids ,champions=champion_ids):
     vocab = {tok: idx for idx, tok in enumerate(tokens)}
 
     return vocab
+
 
 # For masking in training MLM we want to avoid masking tokens that will not help the model learn better.
 def get_non_maskable_tokens(grammar_config):
