@@ -27,7 +27,7 @@ GRAMMAR_CONFIG = (
 )  # currently used one, this will be manual versioning for now.
 GRAMMAR_NAME = GRAMMAR_CONFIG.name
 
-N_MATCHES = 50  # number of matches to process
+N_MATCHES = 10000  # number of matches to process
 RANDOM_SAMPLE = False  # deterministic vs random sampling
 RANDOM_SEED = 42
 

@@ -1,6 +1,7 @@
 .venv
 .env
 data/*
+!data/.gitkeep
 __pycache__
 .vscode/
 *.egg-info
@@ -13,5 +14,7 @@ artifacts/runs/**/*.bin
 artifacts/runs/**/*.safetensors
 artifacts/runs/**/optimizer.pt
 artifacts/runs/**/training_args.bin
-
+notebooks/general.ipynb
+.ruff_cache
+.runpod/
 notebooks/testing.ipynb

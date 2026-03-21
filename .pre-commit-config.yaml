@@ -30,4 +30,4 @@ repos:
         language: fail
         entry: "Data and artifact files are blocked. Use object storage, DVC, or external artifacts."
         files: "^(data/|artifacts/)|.*\\.(csv|tsv|parquet|feather|h5|hdf5|pkl|joblib|npy|npz|pt|onnx|zip|gz)$"
-        exclude: "^artifacts/.*\\.(json|gitkeep|pkl)$"
+        exclude: "^artifacts/.*\\.(json|pkl)$|(^|/)\\.gitkeep$"

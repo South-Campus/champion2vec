@@ -3,7 +3,7 @@ data:
   table: player_text
   grammar_version: statediff_nostate_include_items
   text_col: text
-  test_size: 0.05
+  test_size: 0.1
   seed: 42
 
 pretrain:
@@ -20,26 +20,19 @@ model:
 train:
   output_dir: ./artifacts/runs/bert_medium_len1024
   overwrite_output_dir: false
-  
-  num_train_epochs: 5   # 100 epochs in the paper, we change it for testing
-  
-  per_device_train_batch_size: 8
+  num_train_epochs: 15   # 100 epochs in the paper, we change it for testing
+  per_device_train_batch_size: 4
   per_device_eval_batch_size: 8
-  gradient_accumulation_steps: 2    # effective batch = 16
-  
-  learning_rate: 5e-5
+  gradient_accumulation_steps: 4   
+  # effective batch size for training is per_device_train_batch_size * gradient_accumulation_steps 
+  learning_rate: 2e-5
   weight_decay: 0.01
-  lr_scheduler_type: linear
-
-  logging_steps: 50
+  lr_scheduler_type: constant
+  logging_steps: 200
   eval_steps: 200
   save_steps: 200  
-
   fp16: true  
-
   eval_strategy: epoch
-
   load_best_model_at_end: true
   metric_for_best_model: eval_loss
-
   group_by_length: true

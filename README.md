@@ -77,10 +77,21 @@ champion2vec/
    ```sh
    uv sync
    ```
+   - PyTorch with CUDA is intentionally **not** managed through the default `uv sync` dependency set, because the correct wheel depends on the CUDA version available on your machine.
+
+   - After installing the project dependencies, install the matching PyTorch build (check `nvidia-smi`) manually with `uv`:
+   ```sh
+   uv pip install torch --index-url https://download.pytorch.org/whl/cu130
+   ```
 
 3. **Activate the virtual environment**:
    ```sh
    source .venv/bin/activate
+   ```
+
+   **if champion2vec module is not found, run:**
+   ```sh
+   uv sync --reinstall-package champion2vec
    ```
 
 4. **Install and enable pre-commit hooks (for developers)**:
@@ -150,7 +161,7 @@ For detailed instructions on using experiments, refer to the [Modeling Documenta
 #### Cluster Explorer (Streamlit)
 To launch the interactive clustering app:
 ```bash
-uv run --no-editable streamlit run streamlit/cluster_analysis_app.py
+uv run streamlit run streamlit/cluster_analysis_app.py
 ```
 Using `--no-editable` ensures the local `champion2vec` package is installed as a regular package for the app runtime.
 
