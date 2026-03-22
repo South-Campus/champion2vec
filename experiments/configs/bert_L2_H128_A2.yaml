@@ -20,21 +20,29 @@ model:
 train:
   output_dir: ./artifacts/runs/bert_L2_H128_A2
   overwrite_output_dir: false
-  num_train_epochs: 3  # 100 epochs in the paper, we change it for testing
+
+  num_train_epochs: 3  
+
   per_device_train_batch_size: 8
-  per_device_eval_batch_size: 8
-  gradient_accumulation_steps: 4
-  eval_accumulation_steps: 4
-  # effective batch size for training is 16 if 1 device is used
+  gradient_accumulation_steps: 4   # effective train batch = 32
+  
+  per_device_eval_batch_size: 8 
+  eval_accumulation_steps: 4   # effective eval batch = 32
+  
   learning_rate: 0.00002
   weight_decay: 0.01
   lr_scheduler_type: constant  
-  logging_steps: 30
-  save_strategy: steps
-  eval_steps: 30
-  save_steps: 30  
-  fp16: true  
+
   eval_strategy: steps
+  eval_steps: 30
+
+  save_strategy: steps
+  save_steps: 30  
+
+  logging_steps: 30
+
+  fp16: true  
   load_best_model_at_end: trues
   metric_for_best_model: eval_loss
+  
   group_by_length: true

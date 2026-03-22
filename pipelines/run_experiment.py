@@ -12,8 +12,6 @@ from transformers import (
     TrainingArguments,
     PreTrainedTokenizerFast,
     DataCollatorForLanguageModeling,
-    LongformerConfig,
-    LongformerForMaskedLM,
     BertConfig,
     BertForMaskedLM,
 )
@@ -125,7 +123,7 @@ def _log_device_info() -> None:
 
 
 # -------------------------
-# Collator (Longformer needs global attention mask)
+# Collator with selective masking for MLM
 # -------------------------
 class SelectiveMLMCollator(DataCollatorForLanguageModeling):
     def __init__(self, non_maskable_ids, **kwargs):
@@ -167,29 +165,6 @@ class SelectiveMLMCollator(DataCollatorForLanguageModeling):
         inputs[indices_random] = random_words[indices_random]
 
         return inputs, labels
-
-
-class LongformerMLMCollator(SelectiveMLMCollator):
-    def __init__(self, max_allowed_len: int, **kwargs):
-        super().__init__(**kwargs)
-        self.max_allowed_len = max_allowed_len
-
-    def __call__(self, features):
-        batch = super().__call__(features)
-        g = torch.zeros_like(batch["attention_mask"])
-        g[:, 0] = 1  # [CLS] global
-        batch["global_attention_mask"] = g
-
-        padded_len = batch["input_ids"].shape[1]
-        if padded_len > self.max_allowed_len:
-            # You can raise or just log a warning.
-            # Raising makes it impossible to miss.
-            raise RuntimeError(
-                f"Collated batch padded_len={padded_len} exceeded max_allowed_len={self.max_allowed_len}. "
-                f"This can happen if Longformer pads to a multiple of attention_window."
-            )
-
-        return batch
 
 
 # -------------------------
@@ -292,35 +267,12 @@ def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
     non_maskable_ids = get_non_maskable_token_ids(
         tokenizer, get_grammar_config(cfg.data.grammar_version)
     )
-    model_type = cfg.model.model_type
-    if model_type == "longformer":
-        attention_window = cfg.model.attention_window
-        if attention_window is None:
-            raise ValueError("attention_window is required for longformer")
-        if len(attention_window) != cfg.model.num_hidden_layers:
-            raise ValueError(
-                f"attention_window length {len(attention_window)} != num_hidden_layers {cfg.model.num_hidden_layers}"
-            )
-        return LongformerMLMCollator(
-            tokenizer=tokenizer,
-            mlm=True,
-            mlm_probability=cfg.pretrain.mlm_probability,
-            pad_to_multiple_of=attention_window[
-                0
-            ],  # keep padding aligned with Longformer window
-            max_allowed_len=cfg.pretrain.max_length,
-            non_maskable_ids=non_maskable_ids,
-        )
-
-    if model_type == "bert":
-        return SelectiveMLMCollator(
-            tokenizer=tokenizer,
-            mlm=True,
-            mlm_probability=cfg.pretrain.mlm_probability,
-            non_maskable_ids=non_maskable_ids,
-        )
-
-    raise ValueError(f"Unsupported model_type: {cfg.model.model_type}")
+    return SelectiveMLMCollator(
+        tokenizer=tokenizer,
+        mlm=True,
+        mlm_probability=cfg.pretrain.mlm_probability,
+        non_maskable_ids=non_maskable_ids,
+    )
 
 
 # -------------------------
@@ -328,16 +280,8 @@ def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
 # -------------------------
 def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
     m = cfg.model
-    model_type = m.model_type
     intermediate = m.hidden_size * 4
-
-    if model_type == "longformer":
-        # Longformer (RoBERTa-style positions) needs extra slots beyond sequence length.
-        max_pos = (
-            cfg.pretrain.max_length + max(cfg.model.attention_window) + 2
-        )  # +2 for [CLS] and [SEP]
-    else:
-        max_pos = cfg.pretrain.max_length
+    max_pos = cfg.pretrain.max_length
 
     hidden_dropout = 0.1 if m.hidden_dropout_prob is None else m.hidden_dropout_prob
 
@@ -352,36 +296,11 @@ def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
         pad_token_id=tokenizer.pad_token_id,
     )
 
-    if model_type == "longformer":
-        attention_dropout = (
-            hidden_dropout
-            if m.attention_probs_dropout_prob is None
-            else m.attention_probs_dropout_prob
-        )
-        attention_window = m.attention_window
-        if attention_window is None:
-            raise ValueError("attention_window is required for longformer")
-        if len(attention_window) != m.num_hidden_layers:
-            raise ValueError(
-                f"attention_window length {len(attention_window)} != num_hidden_layers {m.num_hidden_layers}"
-            )
-        config = LongformerConfig(
-            **base_kwargs,
-            attention_probs_dropout_prob=attention_dropout,
-            attention_window=attention_window,
-            bos_token_id=tokenizer.cls_token_id,
-            eos_token_id=tokenizer.sep_token_id,
-        )
-        return LongformerForMaskedLM(config)
-
-    if model_type == "bert":
-        config = BertConfig(
-            **base_kwargs,
-            type_vocab_size=1,
-        )
-        return BertForMaskedLM(config)
-
-    raise ValueError(f"Unsupported model_type: {m.model_type}")
+    config = BertConfig(
+        **base_kwargs,
+        type_vocab_size=1,
+    )
+    return BertForMaskedLM(config)
 
 
 def train_with_configuration(

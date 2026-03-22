@@ -21,7 +21,6 @@ class InferenceConfig:
 
 def load_inference_config(filename: str) -> tuple[InferenceConfig, str]:
     """Load inference configuration from YAML file in experiments/inference_configs/.
-
     Returns:
         tuple: (InferenceConfig, output_name) where output_name is derived from config values.
     """

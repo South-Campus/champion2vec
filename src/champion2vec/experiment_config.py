@@ -1,13 +1,10 @@
 from dataclasses import dataclass, asdict
-from typing import Literal, Optional, Any, Dict
+from typing import Optional, Any, Dict
 import os
 import yaml
 import numpy as np
 from sklearn.metrics import accuracy_score
 import torch
-
-
-ModelType = Literal["longformer", "bert"]
 
 
 @dataclass
@@ -39,9 +36,7 @@ class ModelConfig:
 
 @dataclass
 class TrainConfig:
-    output_dir: (
-        str  # where to save model artifacts ex. "./artifacts/longformer_pretraining"
-    )
+    output_dir: str  # where to save model artifacts ex. "./artifacts/bert_pretraining"
 
     num_train_epochs: int
     per_device_train_batch_size: int

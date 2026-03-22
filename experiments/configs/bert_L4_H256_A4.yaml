@@ -20,19 +20,30 @@ model:
 train:
   output_dir: ./artifacts/runs/bert_L4_H256_A4
   overwrite_output_dir: false
-  num_train_epochs: 15   # 100 epochs in the paper, we change it for testing
+
+  num_train_epochs: 15   
+
   per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4    # effective train batch = 16
+  
   per_device_eval_batch_size: 8
-  gradient_accumulation_steps: 4    # effective batch = 32
+  eval_accumulation_steps: 4    # effective eval batch = 32
   
   learning_rate: 0.00002
   weight_decay: 0.01
   lr_scheduler_type: constant
-  logging_steps: 200
+
+  eval_strategy: steps
   eval_steps: 200
+
+  save_stragegy: steps
   save_steps: 200  
+
+  logging_steps: 200
+  
   fp16: true  
-  eval_strategy: epoch
+  
   load_best_model_at_end: true
   metric_for_best_model: eval_loss
+
   group_by_length: true

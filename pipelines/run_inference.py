@@ -33,23 +33,9 @@ from champion2vec.utils import (
     participant_id_to_position,
 )
 
-
 EMBEDDINGS_DIR = ARTIFACTS_DIR / "embeddings"
 
 TABLE = "player_text"
-
-
-def get_device() -> torch.device:
-    if torch.cuda.is_available():
-        return torch.device("cuda")
-    if torch.backends.mps.is_available():
-        return torch.device("mps")
-    return torch.device("cpu")
-
-
-def get_max_input_length(model) -> int:
-    max_pos = model.config.max_position_embeddings
-    return max_pos - 2 if model.config.model_type == "longformer" else max_pos
 
 
 def load_data(db_path: Path, row_limit: int) -> pd.DataFrame:
@@ -82,7 +68,7 @@ def compute_embeddings(
     batch_size: int,
     pooling: str,
 ) -> np.ndarray:
-    max_len = get_max_input_length(model)
+    max_len = model.config.max_position_embeddings
     pool_fn = attention_max_pool if pooling == "max" else attention_average_pool
     chunks = []
     n_batches = (len(texts) + batch_size - 1) // batch_size
@@ -180,7 +166,13 @@ def run_inference(cfg, output_name: str) -> Path:
     df = load_data(db_path, cfg.row_limit)
     print(f"Loaded {len(df)} rows")
 
-    device = get_device()
+    device = torch.device(
+        "cuda"
+        if torch.cuda.is_available()
+        else "mps"
+        if torch.backends.mps.is_available()
+        else "cpu"
+    )
     print(f"\nLoading model on {device}...")
     tokenizer, model = load_model(model_path, device)
 
@@ -215,7 +207,6 @@ def main():
     parser.add_argument(
         "--config",
         required=True,
-        help="Config name inside experiments/configs/inference/ (e.g. bert_small_max_10k.yaml)",
     )
     args = parser.parse_args()
 

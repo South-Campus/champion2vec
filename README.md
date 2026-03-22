@@ -152,9 +152,13 @@ Output saved to `test_region_americas_all_rows.duckdb` under the new table: `pla
 #### Run Experiment
 To run training experiments:
 ```bash
-uv run pipelines/run_experiment.py --config longformer_small.yaml
+uv run pipelines/run_experiment.py --config bert_L6_H385_A6.yaml
 ```
-Experiment configs are in `experiments/configs/`. Training logs are in `experiments/training_logs/`.
+**Experiment Structure:**
+- **Configs:** `experiments/configs/`
+- **Training logs:** `experiments/training_logs/`
+- **Naming convention:** `{model_type}_{num_layers}_{hidden_dim}_{num_heads}`
+  - Example: `bert_L6_H384_A6` → BERT with 6 layers, 385 hidden dimensions, 6 attention heads 
 
 For detailed instructions on using experiments, refer to the [Modeling Documentation](docs/modeling.md).
 

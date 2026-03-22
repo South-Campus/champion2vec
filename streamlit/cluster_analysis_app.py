@@ -147,7 +147,6 @@ def _scatter(df, color_by, title, x_label="Dim 1", y_label="Dim 2"):
 
 def main():
     st.set_page_config(page_title="Champion2Vec Cluster Explorer", layout="wide")
-
     # Widen sidebar to show full embedding names
     st.markdown(
         """
@@ -162,7 +161,6 @@ def main():
         """,
         unsafe_allow_html=True,
     )
-
     st.title("Champion2Vec Cluster Explorer")
     st.info(
         "Select precomputed embeddings to analyze. Embeddings are generated using `pipelines/run_inference.py` "
@@ -181,7 +179,6 @@ def main():
 
     with st.sidebar:
         st.header("Settings")
-
         if not embeddings_dict:
             st.warning(
                 "No precomputed embeddings found. Run `uv run pipelines/run_inference.py --config <config.yaml>` to generate embeddings."

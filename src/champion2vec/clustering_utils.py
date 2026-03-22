@@ -41,7 +41,6 @@ def attention_average_pool(
     Args:
         last_hidden_state: (batch, seq_len, hidden_dim) from the final transformer layer.
         attention_mask: (batch, seq_len) with 1 for real tokens and 0 for padding.
-                        For Longformer, may contain 2 for global attention — treated as 1.
     """
     mask = (
         (attention_mask > 0).unsqueeze(-1).float()

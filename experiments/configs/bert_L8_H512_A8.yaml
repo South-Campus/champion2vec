@@ -21,7 +21,7 @@ train:
   output_dir: ./artifacts/runs/bert_L8_H512_A8
   overwrite_output_dir: false
   
-  num_train_epochs: 10   # 100 epochs in the paper, we change it for testing
+  num_train_epochs: 10   
   
   per_device_train_batch_size: 16
   gradient_accumulation_steps: 8    # effective train batch = 128

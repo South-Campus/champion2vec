@@ -135,13 +135,6 @@ Important note on dynamic padding:
 - tokenization itself never pads to a fixed global length
 - truncation still guarantees tokenized sequences do not exceed `max_length` before collation
 
-
-### Longformer Config Extras:
-
-- `attention_window` must be a list whose length exactly matches `num_hidden_layers` or a `ValueError` is raised.
-- `attention_window[0]` is also used by the Longformer collator as `pad_to_multiple_of` for batch padding alignment.
-- Longformer config maps tokenizer special tokens via `bos_token_id=CLS` and `eos_token_id=SEP`.
-
 ## Running an Experiment
 
 ```bash
