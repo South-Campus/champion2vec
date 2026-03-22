@@ -1,4 +1,5 @@
 import json
+import sys
 import tempfile
 from pathlib import Path
 
@@ -6,11 +7,17 @@ import pandas as pd
 import torch
 
 from champion2vec.events2text import build_vocab, GRAMMAR_V0
+
+# Import from pipelines directory (not a package)
+_repo_root = Path(__file__).parent.parent
+sys.path.insert(0, str(_repo_root))
 from pipelines.run_experiment import (
     SelectiveMLMCollator,
     build_tokenizer,
     build_tokenized_datasets,
 )
+
+sys.path.pop(0)
 
 
 # Mock tokenizer for testing MLM collator
