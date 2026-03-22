@@ -1,30 +1,39 @@
 from dataclasses import dataclass
-from pathlib import Path
+from typing import Literal
+import os
+import yaml
 
-from champion2vec.constants import ARTIFACTS_DIR, DATA_DIR
+
+PoolingType = Literal["max", "average"]
 
 
-@dataclass(frozen=True)
+@dataclass
 class InferenceConfig:
-    db_path: Path
-    table_name: str
-    model_path: Path
+    """Configuration for running inference and generating champion embeddings."""
 
-    batch_size: int
-    random_seed: int
-
-    pca_components: int
-    tsne_components: int
-    gmm_components: int
+    db_name: str  # Database name without .duckdb extension
+    model_name: str  # Model directory name under artifacts/runs
+    row_limit: int  # Number of rows to process from player_text table
+    pooling: PoolingType  # Pooling method: "max" or "average"
+    batch_size: int = 16
+    random_seed: int = 42
 
 
-DEFAULT_INFERENCE_CONFIG = InferenceConfig(
-    db_path=DATA_DIR / "test_region_americas_all_rows.duckdb",
-    table_name="player_text",
-    model_path=ARTIFACTS_DIR / "runs" / "bert_small_len1024",
-    batch_size=16,
-    random_seed=42,
-    pca_components=50,
-    tsne_components=2,
-    gmm_components=5,
-)
+def load_inference_config(filename: str) -> tuple[InferenceConfig, str]:
+    """Load inference configuration from YAML file in experiments/inference_configs/.
+
+    Returns:
+        tuple: (InferenceConfig, output_name) where output_name is derived from config values.
+    """
+    config_path = os.path.join("experiments/inference_configs", filename)
+    if not config_path.endswith(".yaml"):
+        config_path += ".yaml"
+
+    with open(config_path, "r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f)
+
+    cfg = InferenceConfig(**raw)
+    output_name = (
+        f"{cfg.db_name}__{cfg.model_name}__rows_{cfg.row_limit}__pool_{cfg.pooling}"
+    )
+    return cfg, output_name

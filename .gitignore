@@ -6,8 +6,8 @@ __pycache__
 .vscode/
 *.egg-info
 .DS_Store
-experiments/logs/*
-!experiments/logs/.gitkeep
+experiments/training_logs/*
+!experiments/training_logs/.gitkeep
 build
 artifacts/runs/**/checkpoint-*/
 artifacts/runs/**/*.bin

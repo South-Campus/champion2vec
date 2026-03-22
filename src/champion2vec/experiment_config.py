@@ -45,8 +45,9 @@ class TrainConfig:
 
     num_train_epochs: int
     per_device_train_batch_size: int
-    per_device_eval_batch_size: int
     gradient_accumulation_steps: int
+    per_device_eval_batch_size: int
+    eval_accumulation_steps: int
 
     learning_rate: float
     weight_decay: float
@@ -55,6 +56,7 @@ class TrainConfig:
     logging_steps: int
     eval_strategy: str
     eval_steps: int
+    save_strategy: str
     save_steps: int
 
     fp16: bool

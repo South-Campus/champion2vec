@@ -10,6 +10,7 @@ from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 from sklearn.metrics import adjusted_rand_score
 from sklearn.mixture import GaussianMixture
+import umap
 
 
 def attention_max_pool(
@@ -71,6 +72,16 @@ def apply_tsne(
     tsne = TSNE(n_components=n_components, random_state=random_seed)
     output = tsne.fit_transform(embeddings)
     print(f"t-SNE: ({embeddings.shape[1]},) → ({n_components},)")
+    return output
+
+
+def apply_umap(
+    embeddings: np.ndarray, n_components: int = 2, random_seed: int = 42
+) -> np.ndarray:
+    """Project embeddings into low-dimensional space with UMAP."""
+    reducer = umap.UMAP(n_components=n_components, random_state=random_seed)
+    output = reducer.fit_transform(embeddings)
+    print(f"UMAP: ({embeddings.shape[1]},) → ({n_components},)")
     return output
 
 

@@ -480,10 +480,10 @@ def main():
     timestamp = time.strftime("%Y.%m.%d_%H-%M-%S", time.localtime())
 
     # Single log file for all text logs
-    log_filename = f"experiments/logs/{args.config}_{timestamp}.log"
+    log_filename = f"experiments/training_logs/{args.config}_{timestamp}.log"
 
     # Ensure parent directory exists
-    os.makedirs("experiments/logs", exist_ok=True)
+    os.makedirs("experiments/training_logs", exist_ok=True)
 
     logging.basicConfig(
         level=logging.INFO,

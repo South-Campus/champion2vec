@@ -154,16 +154,22 @@ To run training experiments:
 ```bash
 uv run pipelines/run_experiment.py --config longformer_small.yaml
 ```
-Experiment configs are in `experiments/configs/`. Training logs are in `experiments/logs/`.
+Experiment configs are in `experiments/configs/`. Training logs are in `experiments/training_logs/`.
 
 For detailed instructions on using experiments, refer to the [Modeling Documentation](docs/modeling.md).
 
+### Run Inference (Create Embeddings)
+To run a specific pre-trained model on a specified dataset and create embeddings using hidden states:
+```bash
+uv run pipelines/run_inference.py --config bert_small_max_10k.yaml
+```
+Inference configs are in `experiments/inference_configs/`. Embeddings are saved under `artifacts/embeddings/`. These embeddings are used for visualization in an interactive streamlit app.
+
 #### Cluster Explorer (Streamlit)
-To launch the interactive clustering app:
+To launch the interactive streamlit app:
 ```bash
 uv run streamlit run streamlit/cluster_analysis_app.py
 ```
-Using `--no-editable` ensures the local `champion2vec` package is installed as a regular package for the app runtime.
 
 ## Configuration
 

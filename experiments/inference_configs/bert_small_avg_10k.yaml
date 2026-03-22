@@ -1,0 +1,6 @@
+db_name: test_region_americas_all_rows
+model_name: bert_small_len1024
+row_limit: 10000
+pooling: average
+batch_size: 16
+random_seed: 42
