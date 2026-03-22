@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from champion2vec.map_utils import position_to_region, ALL_REGION_TOKENS
+from champion2vec.utils import participant_id_to_position
 
 
 # Grammar versions
@@ -175,14 +176,13 @@ def gold_diff_to_bin(diff):
     return bin_value(diff, GOLD_DIFF_BINS, "GOLD_DIFF", zero_token="GOLD_DIFF_0")
 
 
-# PID to Role mapping
-
-PID_TO_ROLE = {
-    1: "TOP",
-    2: "JUNGLE",
-    3: "MID",
-    4: "BOT",
-    5: "SUPPORT",
+# Position name to token mapping
+POSITION_TO_TOKEN = {
+    "Top Lane": "TOP",
+    "Jungle": "JUNGLE",
+    "Mid Lane": "MID",
+    "ADC": "BOT",
+    "Support": "SUPPORT",
 }
 
 
@@ -193,9 +193,9 @@ def map_pid_to_token(target_pid, perspective_pid):
     else:
         ally_team = set(range(6, 11))
 
-    # determine role (normalize to 1–5)
-    role_idx = ((target_pid - 1) % 5) + 1
-    role = PID_TO_ROLE[role_idx]
+    # get position using utils function and convert to token
+    position_name = participant_id_to_position(target_pid)
+    role = POSITION_TO_TOKEN.get(position_name, "UNKNOWN")
 
     # determine ally/enemy
     if target_pid in ally_team:
@@ -446,7 +446,7 @@ def build_vocab(grammar_config, items=item_ids, champions=champion_ids):
         tokens.add(f"TO_{lvl}")
 
     # Participants
-    roles = PID_TO_ROLE.values()
+    roles = POSITION_TO_TOKEN.values()
     for role in roles:
         # tokens.add(f"ALLY_{role}")     # not used
         tokens.add(f"ENEMY_{role}")

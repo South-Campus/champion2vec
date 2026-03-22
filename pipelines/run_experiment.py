@@ -130,7 +130,7 @@ class SelectiveMLMCollator(DataCollatorForLanguageModeling):
         super().__init__(**kwargs)
         self.non_maskable_ids = non_maskable_ids
 
-    def torch_mask_tokens(self, inputs, special_tokens_mask=None, offset_mapping=None):
+    def torch_mask_tokens(self, inputs, special_tokens_mask=None):
         labels = inputs.clone()
 
         probability_matrix = torch.full(labels.shape, self.mlm_probability)
