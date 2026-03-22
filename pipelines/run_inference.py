@@ -62,7 +62,7 @@ def load_data(db_path: Path, row_limit: int) -> pd.DataFrame:
 
     df = df[df["text"].str.len() > 0].reset_index(drop=True)
     df["position"] = df["participant_id"].apply(participant_id_to_position)
-    df["champion_id"] = df["header"].apply(lambda h: int(h.split()[2].split("_")[1]))
+    df["champion_id"] = df["header"].str.extract(r"championID_(\d+)").astype(int)
     df["champion_name"] = df["champion_id"].apply(champion_id_to_name)
     return df
 
@@ -137,7 +137,6 @@ def save_embeddings(
     champion_df: pd.DataFrame,
     embeddings: np.ndarray,
     cfg,
-    output_name: str,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -204,7 +203,7 @@ def run_inference(cfg, output_name: str) -> Path:
     print(f"Unique champions: {len(champion_df)}")
 
     output_dir = EMBEDDINGS_DIR / output_name
-    save_embeddings(output_dir, champion_df, champion_embeddings, cfg, output_name)
+    save_embeddings(output_dir, champion_df, champion_embeddings, cfg)
 
     return output_dir
 

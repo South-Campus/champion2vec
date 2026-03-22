@@ -22,6 +22,8 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Whitespace
 from tokenizers.processors import TemplateProcessing
 
+from sklearn.model_selection import train_test_split
+
 from champion2vec.experiment_config import (
     ExperimentConfig,
     load_config,
@@ -248,7 +250,17 @@ def build_tokenized_datasets(
     df[text_col] = df[text_col].fillna("").astype(str).str.split().str.join(" ")
     df = df[df[text_col].str.len() > 0].reset_index(drop=True)
 
-    ds = Dataset.from_pandas(df[[text_col]], preserve_index=False)
+    match_ids = df["match_id"].unique()
+
+    # Split by match_id to prevent data leakage
+    train_match_ids, eval_match_ids = train_test_split(
+        match_ids, test_size=test_size, random_state=seed
+    )
+    train_match_ids_set = set(train_match_ids)
+    eval_match_ids_set = set(eval_match_ids)
+
+    train_df = df[df["match_id"].isin(train_match_ids_set)].reset_index(drop=True)
+    eval_df = df[df["match_id"].isin(eval_match_ids_set)].reset_index(drop=True)
 
     def tok_fn(batch):
         return tokenizer(
@@ -260,11 +272,17 @@ def build_tokenized_datasets(
             return_attention_mask=True,  # attention mask 1/0 for real tokens vs padding, needed for attention mechanisms to ignore padded tokens
         )
 
-    tokenized = ds.map(
-        tok_fn, batched=True, remove_columns=[text_col], desc="Tokenizing"
+    train_ds = Dataset.from_pandas(train_df[[text_col]], preserve_index=False)
+    eval_ds = Dataset.from_pandas(eval_df[[text_col]], preserve_index=False)
+
+    train_tokenized = train_ds.map(
+        tok_fn, batched=True, remove_columns=[text_col], desc="Tokenizing train"
     )
-    split = tokenized.train_test_split(test_size=test_size, seed=seed)
-    return split["train"], split["test"]
+    eval_tokenized = eval_ds.map(
+        tok_fn, batched=True, remove_columns=[text_col], desc="Tokenizing eval"
+    )
+
+    return train_tokenized, eval_tokenized
 
 
 # -------------------------

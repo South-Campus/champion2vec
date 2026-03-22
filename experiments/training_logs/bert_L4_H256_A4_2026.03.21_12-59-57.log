@@ -1,0 +1,217 @@
+2026-03-21 12:59:57,400 ================================================================================
+2026-03-21 12:59:57,401 Starting experiment: bert_medium.yaml
+2026-03-21 12:59:57,401 Timestamp: 2026.03.21_12-59-57
+2026-03-21 12:59:57,401 ================================================================================
+2026-03-21 12:59:57,401 Input data configuration:
+{
+  "db_path": "data/all_regions_all_rows.duckdb",
+  "table": "player_text",
+  "grammar_version": "statediff_nostate_include_items",
+  "text_col": "text",
+  "test_size": 0.05,
+  "seed": 42
+}
+2026-03-21 12:59:57,528 Loaded 20000 rows with grammar_version=statediff_nostate_include_items
+2026-03-21 12:59:57,530 Word-level tokenization is completed with vocab: vocab_statediff_nostate_include_items
+2026-03-21 13:00:02,259 max seq length for tokenized dataset: 768
+2026-03-21 13:00:02,259 Tokenized dataset sample sizes: train=19000, eval=1000
+2026-03-21 13:00:02,288 Model config arguments: BertConfig {
+  "attention_probs_dropout_prob": 0.1,
+  "classifier_dropout": null,
+  "hidden_act": "gelu",
+  "hidden_dropout_prob": 0.1,
+  "hidden_size": 256,
+  "initializer_range": 0.02,
+  "intermediate_size": 1024,
+  "layer_norm_eps": 1e-12,
+  "max_position_embeddings": 768,
+  "model_type": "bert",
+  "num_attention_heads": 4,
+  "num_hidden_layers": 4,
+  "pad_token_id": 385,
+  "position_embedding_type": "absolute",
+  "transformers_version": "4.57.3",
+  "type_vocab_size": 1,
+  "use_cache": true,
+  "vocab_size": 388
+}
+
+2026-03-21 13:00:02,288 Collator: SelectiveMLMCollator | mlm_prob=0.15 | pad_multiple=None
+2026-03-21 13:00:34,044 loss=5.6277 | grad_norm=3.1129 | learning_rate=1.983502e-05 | epoch=0.0421
+2026-03-21 13:00:36,526 loss=5.1498 | grad_norm=2.4057 | learning_rate=1.966667e-05 | epoch=0.0842
+2026-03-21 13:00:38,920 loss=4.8779 | grad_norm=2.1561 | learning_rate=1.949832e-05 | epoch=0.1263
+2026-03-21 13:00:41,422 loss=4.7081 | grad_norm=2.2656 | learning_rate=1.932997e-05 | epoch=0.1684
+2026-03-21 13:00:43,893 loss=4.5750 | grad_norm=1.8840 | learning_rate=1.916162e-05 | epoch=0.2105
+2026-03-21 13:00:46,284 loss=4.4892 | grad_norm=1.8372 | learning_rate=1.899327e-05 | epoch=0.2526
+2026-03-21 13:00:48,854 loss=4.4326 | grad_norm=1.7724 | learning_rate=1.882492e-05 | epoch=0.2947
+2026-03-21 13:00:51,438 loss=4.3654 | grad_norm=1.6985 | learning_rate=1.865657e-05 | epoch=0.3368
+2026-03-21 13:00:54,014 loss=4.3204 | grad_norm=1.7328 | learning_rate=1.848822e-05 | epoch=0.3789
+2026-03-21 13:00:56,381 loss=4.2808 | grad_norm=1.6286 | learning_rate=1.831987e-05 | epoch=0.4211
+2026-03-21 13:00:58,663 loss=4.2436 | grad_norm=1.7118 | learning_rate=1.815152e-05 | epoch=0.4632
+2026-03-21 13:01:01,454 loss=4.2328 | grad_norm=1.8220 | learning_rate=1.798316e-05 | epoch=0.5053
+2026-03-21 13:01:04,001 loss=4.2025 | grad_norm=1.5413 | learning_rate=1.781481e-05 | epoch=0.5474
+2026-03-21 13:01:06,482 loss=4.1779 | grad_norm=1.9009 | learning_rate=1.764646e-05 | epoch=0.5895
+2026-03-21 13:01:08,842 loss=4.1539 | grad_norm=2.3343 | learning_rate=1.747811e-05 | epoch=0.6316
+2026-03-21 13:01:11,381 loss=4.1171 | grad_norm=1.6552 | learning_rate=1.730976e-05 | epoch=0.6737
+2026-03-21 13:01:13,948 loss=4.0891 | grad_norm=1.9923 | learning_rate=1.714141e-05 | epoch=0.7158
+2026-03-21 13:01:16,318 loss=4.0748 | grad_norm=1.7314 | learning_rate=1.697306e-05 | epoch=0.7579
+2026-03-21 13:01:18,915 loss=4.0529 | grad_norm=1.7305 | learning_rate=1.680471e-05 | epoch=0.8000
+2026-03-21 13:01:21,254 loss=4.0234 | grad_norm=2.0827 | learning_rate=1.663636e-05 | epoch=0.8421
+2026-03-21 13:01:23,680 loss=4.0109 | grad_norm=1.8886 | learning_rate=1.646801e-05 | epoch=0.8842
+2026-03-21 13:01:26,141 loss=4.0034 | grad_norm=2.6758 | learning_rate=1.629966e-05 | epoch=0.9263
+2026-03-21 13:01:28,569 loss=3.9852 | grad_norm=2.1153 | learning_rate=1.613131e-05 | epoch=0.9684
+2026-03-21 13:02:28,546 eval_loss=4.0025 | eval_accuracy=0.1647 | eval_perplexity=55.4752 | eval_runtime=56.7463 | eval_samples_per_second=17.6220 | eval_steps_per_second=2.2030 | epoch=1.0000
+2026-03-21 13:02:28,547 ================================================================================
+2026-03-21 13:02:28,547 EVALUATION RESULTS:
+2026-03-21 13:02:28,547   eval_loss: 4.0025
+2026-03-21 13:02:28,547   eval_accuracy: 0.1647
+2026-03-21 13:02:28,547   eval_perplexity: 55.4752
+2026-03-21 13:02:28,548   eval_runtime: 56.7463
+2026-03-21 13:02:28,548   eval_samples_per_second: 17.6220
+2026-03-21 13:02:28,548   eval_steps_per_second: 2.2030
+2026-03-21 13:02:28,548 ================================================================================
+2026-03-21 13:02:58,361 loss=3.9743 | grad_norm=1.0641 | learning_rate=1.596296e-05 | epoch=1.0101
+2026-03-21 13:03:01,322 loss=3.9465 | grad_norm=1.2014 | learning_rate=1.579461e-05 | epoch=1.0522
+2026-03-21 13:03:03,991 loss=3.9585 | grad_norm=1.4280 | learning_rate=1.562626e-05 | epoch=1.0943
+2026-03-21 13:03:06,476 loss=3.9412 | grad_norm=1.3255 | learning_rate=1.545791e-05 | epoch=1.1364
+2026-03-21 13:03:08,945 loss=3.9226 | grad_norm=1.1611 | learning_rate=1.528956e-05 | epoch=1.1785
+2026-03-21 13:03:11,729 loss=3.8970 | grad_norm=1.0791 | learning_rate=1.512121e-05 | epoch=1.2206
+2026-03-21 13:03:14,136 loss=3.9046 | grad_norm=1.2893 | learning_rate=1.495286e-05 | epoch=1.2627
+2026-03-21 13:03:16,724 loss=3.9009 | grad_norm=1.1512 | learning_rate=1.478451e-05 | epoch=1.3048
+2026-03-21 13:03:19,067 loss=3.8922 | grad_norm=1.1139 | learning_rate=1.461616e-05 | epoch=1.3469
+2026-03-21 13:03:21,468 loss=3.8744 | grad_norm=1.2437 | learning_rate=1.444781e-05 | epoch=1.3891
+2026-03-21 13:03:23,911 loss=3.8600 | grad_norm=1.1738 | learning_rate=1.427946e-05 | epoch=1.4312
+2026-03-21 13:03:26,402 loss=3.8553 | grad_norm=1.3412 | learning_rate=1.411111e-05 | epoch=1.4733
+2026-03-21 13:03:28,906 loss=3.8504 | grad_norm=1.1861 | learning_rate=1.394276e-05 | epoch=1.5154
+2026-03-21 13:03:31,362 loss=3.8485 | grad_norm=1.2269 | learning_rate=1.377441e-05 | epoch=1.5575
+2026-03-21 13:03:33,805 loss=3.8253 | grad_norm=1.2723 | learning_rate=1.360606e-05 | epoch=1.5996
+2026-03-21 13:03:36,272 loss=3.8278 | grad_norm=1.2027 | learning_rate=1.343771e-05 | epoch=1.6417
+2026-03-21 13:03:38,677 loss=3.8282 | grad_norm=1.0529 | learning_rate=1.326936e-05 | epoch=1.6838
+2026-03-21 13:03:41,060 loss=3.8068 | grad_norm=1.0383 | learning_rate=1.310101e-05 | epoch=1.7259
+2026-03-21 13:03:43,439 loss=3.7825 | grad_norm=1.1879 | learning_rate=1.293266e-05 | epoch=1.7680
+2026-03-21 13:03:45,755 loss=3.8109 | grad_norm=1.0649 | learning_rate=1.276431e-05 | epoch=1.8101
+2026-03-21 13:03:48,090 loss=3.7941 | grad_norm=1.5082 | learning_rate=1.259596e-05 | epoch=1.8522
+2026-03-21 13:03:50,351 loss=3.7921 | grad_norm=1.2018 | learning_rate=1.242761e-05 | epoch=1.8943
+2026-03-21 13:03:52,620 loss=3.8063 | grad_norm=1.2947 | learning_rate=1.225926e-05 | epoch=1.9364
+2026-03-21 13:03:54,925 loss=3.7965 | grad_norm=1.1244 | learning_rate=1.209091e-05 | epoch=1.9785
+2026-03-21 13:04:20,287 eval_loss=3.8073 | eval_accuracy=0.1809 | eval_perplexity=45.7827 | eval_runtime=22.5833 | eval_samples_per_second=44.2810 | eval_steps_per_second=5.5350 | epoch=2.0000
+2026-03-21 13:04:20,287 ================================================================================
+2026-03-21 13:04:20,287 EVALUATION RESULTS:
+2026-03-21 13:04:20,287   eval_loss: 3.8073
+2026-03-21 13:04:20,287   eval_accuracy: 0.1809
+2026-03-21 13:04:20,287   eval_perplexity: 45.7827
+2026-03-21 13:04:20,287   eval_runtime: 22.5833
+2026-03-21 13:04:20,287   eval_samples_per_second: 44.2810
+2026-03-21 13:04:20,287   eval_steps_per_second: 5.5350
+2026-03-21 13:04:20,287 ================================================================================
+2026-03-21 13:04:41,572 loss=3.8004 | grad_norm=1.3586 | learning_rate=1.192256e-05 | epoch=2.0202
+2026-03-21 13:04:43,890 loss=3.7874 | grad_norm=1.1331 | learning_rate=1.175421e-05 | epoch=2.0623
+2026-03-21 13:04:46,315 loss=3.7779 | grad_norm=1.4441 | learning_rate=1.158586e-05 | epoch=2.1044
+2026-03-21 13:04:48,849 loss=3.7604 | grad_norm=1.3686 | learning_rate=1.141751e-05 | epoch=2.1465
+2026-03-21 13:04:51,360 loss=3.7728 | grad_norm=1.1966 | learning_rate=1.124916e-05 | epoch=2.1886
+2026-03-21 13:04:53,923 loss=3.7633 | grad_norm=1.1422 | learning_rate=1.108081e-05 | epoch=2.2307
+2026-03-21 13:04:56,309 loss=3.7522 | grad_norm=1.3948 | learning_rate=1.091246e-05 | epoch=2.2728
+2026-03-21 13:04:58,605 loss=3.7477 | grad_norm=1.3482 | learning_rate=1.074411e-05 | epoch=2.3149
+2026-03-21 13:05:00,934 loss=3.7495 | grad_norm=1.2348 | learning_rate=1.057576e-05 | epoch=2.3571
+2026-03-21 13:05:03,267 loss=3.7610 | grad_norm=1.4590 | learning_rate=1.040741e-05 | epoch=2.3992
+2026-03-21 13:05:05,569 loss=3.7330 | grad_norm=1.2418 | learning_rate=1.023906e-05 | epoch=2.4413
+2026-03-21 13:05:07,886 loss=3.7473 | grad_norm=1.1914 | learning_rate=1.007071e-05 | epoch=2.4834
+2026-03-21 13:05:10,210 loss=3.7366 | grad_norm=1.4313 | learning_rate=9.902357e-06 | epoch=2.5255
+2026-03-21 13:05:12,536 loss=3.7443 | grad_norm=1.2878 | learning_rate=9.734007e-06 | epoch=2.5676
+2026-03-21 13:05:14,813 loss=3.7392 | grad_norm=1.5158 | learning_rate=9.565657e-06 | epoch=2.6097
+2026-03-21 13:05:17,161 loss=3.7290 | grad_norm=1.3121 | learning_rate=9.397306e-06 | epoch=2.6518
+2026-03-21 13:05:19,431 loss=3.7360 | grad_norm=1.2039 | learning_rate=9.228956e-06 | epoch=2.6939
+2026-03-21 13:05:21,746 loss=3.7183 | grad_norm=1.2451 | learning_rate=9.060606e-06 | epoch=2.7360
+2026-03-21 13:05:24,063 loss=3.7166 | grad_norm=1.5808 | learning_rate=8.892256e-06 | epoch=2.7781
+2026-03-21 13:05:26,416 loss=3.7067 | grad_norm=1.1838 | learning_rate=8.723906e-06 | epoch=2.8202
+2026-03-21 13:05:28,763 loss=3.7114 | grad_norm=1.4027 | learning_rate=8.555556e-06 | epoch=2.8623
+2026-03-21 13:05:31,243 loss=3.7106 | grad_norm=1.5139 | learning_rate=8.387205e-06 | epoch=2.9044
+2026-03-21 13:05:33,700 loss=3.7053 | grad_norm=1.1593 | learning_rate=8.218855e-06 | epoch=2.9465
+2026-03-21 13:05:36,146 loss=3.7035 | grad_norm=1.3038 | learning_rate=8.050505e-06 | epoch=2.9886
+2026-03-21 13:06:00,810 eval_loss=3.7217 | eval_accuracy=0.1917 | eval_perplexity=42.0651 | eval_runtime=22.6616 | eval_samples_per_second=44.1280 | eval_steps_per_second=5.5160 | epoch=3.0000
+2026-03-21 13:06:00,811 ================================================================================
+2026-03-21 13:06:00,811 EVALUATION RESULTS:
+2026-03-21 13:06:00,811   eval_loss: 3.7217
+2026-03-21 13:06:00,811   eval_accuracy: 0.1917
+2026-03-21 13:06:00,811   eval_perplexity: 42.0651
+2026-03-21 13:06:00,811   eval_runtime: 22.6616
+2026-03-21 13:06:00,811   eval_samples_per_second: 44.1280
+2026-03-21 13:06:00,811   eval_steps_per_second: 5.5160
+2026-03-21 13:06:00,811 ================================================================================
+2026-03-21 13:06:22,656 loss=3.7128 | grad_norm=1.5034 | learning_rate=7.882155e-06 | epoch=3.0303
+2026-03-21 13:06:24,909 loss=3.6904 | grad_norm=1.3748 | learning_rate=7.713805e-06 | epoch=3.0724
+2026-03-21 13:06:27,229 loss=3.7326 | grad_norm=1.4193 | learning_rate=7.545455e-06 | epoch=3.1145
+2026-03-21 13:06:29,489 loss=3.7168 | grad_norm=1.7834 | learning_rate=7.377104e-06 | epoch=3.1566
+2026-03-21 13:06:31,744 loss=3.6851 | grad_norm=1.5406 | learning_rate=7.208754e-06 | epoch=3.1987
+2026-03-21 13:06:34,047 loss=3.7307 | grad_norm=1.3001 | learning_rate=7.040404e-06 | epoch=3.2408
+2026-03-21 13:06:36,379 loss=3.7022 | grad_norm=1.5312 | learning_rate=6.872054e-06 | epoch=3.2829
+2026-03-21 13:06:38,789 loss=3.6941 | grad_norm=1.4363 | learning_rate=6.703704e-06 | epoch=3.3251
+2026-03-21 13:06:41,201 loss=3.6839 | grad_norm=1.4310 | learning_rate=6.535354e-06 | epoch=3.3672
+2026-03-21 13:06:43,606 loss=3.6921 | grad_norm=1.3531 | learning_rate=6.367003e-06 | epoch=3.4093
+2026-03-21 13:06:45,896 loss=3.7092 | grad_norm=1.4271 | learning_rate=6.198653e-06 | epoch=3.4514
+2026-03-21 13:06:48,163 loss=3.6712 | grad_norm=1.4642 | learning_rate=6.030303e-06 | epoch=3.4935
+2026-03-21 13:06:50,428 loss=3.7052 | grad_norm=1.3279 | learning_rate=5.861953e-06 | epoch=3.5356
+2026-03-21 13:06:52,788 loss=3.6717 | grad_norm=1.4705 | learning_rate=5.693603e-06 | epoch=3.5777
+2026-03-21 13:06:55,261 loss=3.6784 | grad_norm=1.6142 | learning_rate=5.525253e-06 | epoch=3.6198
+2026-03-21 13:06:57,728 loss=3.6914 | grad_norm=1.5978 | learning_rate=5.356902e-06 | epoch=3.6619
+2026-03-21 13:07:00,184 loss=3.6718 | grad_norm=1.2424 | learning_rate=5.188552e-06 | epoch=3.7040
+2026-03-21 13:07:02,488 loss=3.6875 | grad_norm=1.3468 | learning_rate=5.020202e-06 | epoch=3.7461
+2026-03-21 13:07:04,766 loss=3.6790 | grad_norm=1.3155 | learning_rate=4.851852e-06 | epoch=3.7882
+2026-03-21 13:07:07,025 loss=3.6776 | grad_norm=1.4645 | learning_rate=4.683502e-06 | epoch=3.8303
+2026-03-21 13:07:09,341 loss=3.6729 | grad_norm=1.4850 | learning_rate=4.515152e-06 | epoch=3.8724
+2026-03-21 13:07:11,671 loss=3.6851 | grad_norm=1.3849 | learning_rate=4.346801e-06 | epoch=3.9145
+2026-03-21 13:07:13,982 loss=3.6970 | grad_norm=1.5336 | learning_rate=4.178451e-06 | epoch=3.9566
+2026-03-21 13:07:16,259 loss=3.6513 | grad_norm=2.0429 | learning_rate=4.010101e-06 | epoch=3.9987
+2026-03-21 13:07:40,689 eval_loss=3.6928 | eval_accuracy=0.1940 | eval_perplexity=40.7477 | eval_runtime=22.9675 | eval_samples_per_second=43.5400 | eval_steps_per_second=5.4420 | epoch=4.0000
+2026-03-21 13:07:40,689 ================================================================================
+2026-03-21 13:07:40,689 EVALUATION RESULTS:
+2026-03-21 13:07:40,689   eval_loss: 3.6928
+2026-03-21 13:07:40,689   eval_accuracy: 0.1940
+2026-03-21 13:07:40,689   eval_perplexity: 40.7477
+2026-03-21 13:07:40,689   eval_runtime: 22.9675
+2026-03-21 13:07:40,689   eval_samples_per_second: 43.5400
+2026-03-21 13:07:40,690   eval_steps_per_second: 5.4420
+2026-03-21 13:07:40,690 ================================================================================
+2026-03-21 13:08:04,299 loss=3.6862 | grad_norm=1.9082 | learning_rate=3.841751e-06 | epoch=4.0404
+2026-03-21 13:08:06,561 loss=3.6865 | grad_norm=1.8444 | learning_rate=3.673401e-06 | epoch=4.0825
+2026-03-21 13:08:08,924 loss=3.6958 | grad_norm=1.7776 | learning_rate=3.505051e-06 | epoch=4.1246
+2026-03-21 13:08:11,258 loss=3.6793 | grad_norm=2.1681 | learning_rate=3.336700e-06 | epoch=4.1667
+2026-03-21 13:08:13,590 loss=3.6652 | grad_norm=1.8335 | learning_rate=3.168350e-06 | epoch=4.2088
+2026-03-21 13:08:15,981 loss=3.6502 | grad_norm=2.2512 | learning_rate=3.000000e-06 | epoch=4.2509
+2026-03-21 13:08:18,460 loss=3.6563 | grad_norm=1.9513 | learning_rate=2.831650e-06 | epoch=4.2931
+2026-03-21 13:08:20,948 loss=3.6834 | grad_norm=2.9650 | learning_rate=2.663300e-06 | epoch=4.3352
+2026-03-21 13:08:23,421 loss=3.6696 | grad_norm=1.7884 | learning_rate=2.494949e-06 | epoch=4.3773
+2026-03-21 13:08:25,816 loss=3.6772 | grad_norm=2.0497 | learning_rate=2.326599e-06 | epoch=4.4194
+2026-03-21 13:08:28,170 loss=3.6545 | grad_norm=2.0070 | learning_rate=2.158249e-06 | epoch=4.4615
+2026-03-21 13:08:30,522 loss=3.6698 | grad_norm=1.9000 | learning_rate=1.989899e-06 | epoch=4.5036
+2026-03-21 13:08:32,855 loss=3.6878 | grad_norm=3.0105 | learning_rate=1.821549e-06 | epoch=4.5457
+2026-03-21 13:08:35,209 loss=3.6584 | grad_norm=2.0447 | learning_rate=1.653199e-06 | epoch=4.5878
+2026-03-21 13:08:37,527 loss=3.6590 | grad_norm=1.9166 | learning_rate=1.484848e-06 | epoch=4.6299
+2026-03-21 13:08:39,823 loss=3.6825 | grad_norm=1.8849 | learning_rate=1.316498e-06 | epoch=4.6720
+2026-03-21 13:08:42,160 loss=3.6646 | grad_norm=1.6656 | learning_rate=1.148148e-06 | epoch=4.7141
+2026-03-21 13:08:44,445 loss=3.6701 | grad_norm=2.1868 | learning_rate=9.797980e-07 | epoch=4.7562
+2026-03-21 13:08:46,756 loss=3.6976 | grad_norm=1.8670 | learning_rate=8.114478e-07 | epoch=4.7983
+2026-03-21 13:08:49,057 loss=3.6715 | grad_norm=2.2507 | learning_rate=6.430976e-07 | epoch=4.8404
+2026-03-21 13:08:51,329 loss=3.6693 | grad_norm=1.7285 | learning_rate=4.747475e-07 | epoch=4.8825
+2026-03-21 13:08:53,593 loss=3.6800 | grad_norm=2.2216 | learning_rate=3.063973e-07 | epoch=4.9246
+2026-03-21 13:08:55,872 loss=3.6613 | grad_norm=1.9240 | learning_rate=1.380471e-07 | epoch=4.9667
+2026-03-21 13:09:23,917 eval_loss=3.6995 | eval_accuracy=0.1925 | eval_perplexity=41.1501 | eval_runtime=24.8217 | eval_samples_per_second=40.2870 | eval_steps_per_second=5.0360 | epoch=5.0000
+2026-03-21 13:09:23,917 ================================================================================
+2026-03-21 13:09:23,917 EVALUATION RESULTS:
+2026-03-21 13:09:23,918   eval_loss: 3.6995
+2026-03-21 13:09:23,918   eval_accuracy: 0.1925
+2026-03-21 13:09:23,918   eval_perplexity: 41.1501
+2026-03-21 13:09:23,918   eval_runtime: 24.8217
+2026-03-21 13:09:23,918   eval_samples_per_second: 40.2870
+2026-03-21 13:09:23,918   eval_steps_per_second: 5.0360
+2026-03-21 13:09:23,918 ================================================================================
+2026-03-21 13:09:24,004 train_runtime=555.1596 | train_samples_per_second=171.1220 | train_steps_per_second=10.7000 | total_flos=840482116565280.0000 | train_loss=3.8611 | epoch=5.0000
+2026-03-21 13:09:24,026 ================================================================================
+2026-03-21 13:09:24,026 TRAINING COMPLETED
+2026-03-21 13:09:24,026 Total training steps: 5940
+2026-03-21 13:09:24,026 Best metric: 3.692831039428711
+2026-03-21 13:09:24,026 Best model checkpoint: ./artifacts/runs/bert_medium_len768\checkpoint-4752
+2026-03-21 13:09:24,026 ================================================================================
+2026-03-21 13:09:24,150 ================================================================================
+2026-03-21 13:09:24,151 Experiment completed successfully!
+2026-03-21 13:09:24,151 ================================================================================
