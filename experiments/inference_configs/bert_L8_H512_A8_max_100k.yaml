@@ -1,0 +1,6 @@
+db_name: all_regions_all_rows
+model_name: bert_L8_H512_A8
+row_limit: 100000
+pooling: max
+batch_size: 32
+random_seed: 42

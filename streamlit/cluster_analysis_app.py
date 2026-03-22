@@ -77,13 +77,29 @@ def _scatter(df, color_by, title, x_label="Dim 1", y_label="Dim 2"):
     else:
         sorted_clusters = None
 
+    # Format position percentage columns for hover display
+    pct_cols = [c for c in plot_df.columns if c.startswith("pct_")]
+    for col in pct_cols:
+        label = col.replace("pct_", "") + " %"
+        plot_df[label] = plot_df[col].apply(lambda v: f"{v:.1f}%")
+
     hover_data = {
         c: True
         for c in ("cluster_id", "position", "role", "tags", "champion_name")
         if c in plot_df.columns
     }
+    # Add position percentage labels to hover
+    for col in pct_cols:
+        label = col.replace("pct_", "") + " %"
+        hover_data[label] = True
     hover_data["x"] = ":.4f"
     hover_data["y"] = ":.4f"
+
+    # Pin "Other" to black so it's always consistent
+    unique_vals = plot_df[color_by].unique()
+    color_map = {}
+    if "Other" in unique_vals:
+        color_map["Other"] = "black"
 
     fig = px.scatter(
         plot_df,
@@ -93,6 +109,7 @@ def _scatter(df, color_by, title, x_label="Dim 1", y_label="Dim 2"):
         hover_data=hover_data,
         title=title,
         color_discrete_sequence=px.colors.qualitative.Bold,
+        color_discrete_map=color_map,
         category_orders={color_by: sorted_clusters}
         if sorted_clusters is not None
         else {},
@@ -232,9 +249,9 @@ def main():
                     not in {"cluster_position_contingency", "cluster_role_contingency"}
                 }
 
-        result_df = champion_df[
-            ["champion_id", "champion_name", "position", "tags"]
-        ].copy()
+        base_cols = ["champion_id", "champion_name", "position", "tags"]
+        pct_cols = [c for c in champion_df.columns if c.startswith("pct_")]
+        result_df = champion_df[base_cols + pct_cols].copy()
         result_df["cluster_id"] = clusters
         result_df["x"] = reduction_out[:, 0].astype(np.float64)
         result_df["y"] = reduction_out[:, 1].astype(np.float64)
@@ -296,12 +313,73 @@ def main():
     )
 
     method = res.get("reduction_method", "t-SNE")
-    for color in ("position", "cluster_id", "tags"):
+    for color in ("position", "cluster_id"):
         st.plotly_chart(
             _scatter(
                 res["df"],
                 color,
                 f"{method} by {color}",
+                x_label=f"{method} 1",
+                y_label=f"{method} 2",
+            ),
+            use_container_width=False,
+        )
+
+    # --- Filter by position, color by tag ---
+    st.subheader("Filter by position, color by tags")
+
+    # Extract all unique individual tags
+    all_tags = set()
+    if "tags" in res["df"].columns:
+        for tags_str in res["df"]["tags"].dropna():
+            for tag in str(tags_str).split(", "):
+                tag = tag.strip()
+                if tag:
+                    all_tags.add(tag)
+    all_tags = sorted(all_tags)
+
+    all_positions = (
+        sorted(res["df"]["position"].unique())
+        if "position" in res["df"].columns
+        else []
+    )
+    filter_positions = st.multiselect(
+        "Filter positions (empty = all)", all_positions, key="pos_filter"
+    )
+
+    filtered_df = (
+        res["df"]
+        if not filter_positions
+        else res["df"][res["df"]["position"].isin(filter_positions)]
+    )
+
+    if filtered_df.empty:
+        st.warning("No champions match the selected positions.")
+    else:
+        selected_tags_pos = st.multiselect("Color by tags", all_tags, key="tags_by_pos")
+        if not selected_tags_pos:
+            color_col = "tags"
+            title_suffix = "tags"
+            plot_df = filtered_df
+        else:
+            plot_df = filtered_df.copy()
+            plot_df["tag_filter"] = plot_df["tags"].apply(
+                lambda t: ", ".join(
+                    tag for tag in selected_tags_pos if tag in str(t).split(", ")
+                )
+                or "Other"
+            )
+            color_col = "tag_filter"
+            title_suffix = " / ".join(selected_tags_pos)
+
+        pos_label = (
+            " + ".join(filter_positions) if filter_positions else "All positions"
+        )
+        st.plotly_chart(
+            _scatter(
+                plot_df,
+                color_col,
+                f"{method} — {pos_label} — {title_suffix}",
                 x_label=f"{method} 1",
                 y_label=f"{method} 2",
             ),

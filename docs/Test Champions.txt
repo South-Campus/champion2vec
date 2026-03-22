@@ -1,0 +1,25 @@
+Test Champions
+ADC
+Nilah  (id=895)  rows=159
+Twitch  (id=29)  rows=286
+KogMaw  (id=96)  rows=218
+
+Jungle
+Udyr  (id=77)  rows=274
+Brand  (id=63)  rows=218
+Nunu  (id=20)  rows=292
+
+Mid Lane             
+Vex  (id=711)  rows=179
+Malzahar  (id=90)  rows=191
+Lissandra  (id=127)  rows=206
+
+Support
+Zilean  (id=26)  rows=274
+Morgana  (id=25)  rows=135
+Taric  (id=44)  rows=152
+
+TOP
+Malphite  (id=54)  rows=297
+Olaf  (id=2)  rows=279
+Tryndamere  (id=23)  rows=256

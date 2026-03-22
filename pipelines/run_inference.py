@@ -94,6 +94,16 @@ def compute_embeddings(
     return np.vstack(chunks)
 
 
+ALL_POSITIONS = ["Top Lane", "Jungle", "Mid Lane", "ADC", "Support"]
+
+
+def _position_percentages(positions: pd.Series) -> dict[str, float]:
+    """Return a dict of position -> percentage for all 5 positions."""
+    counts = positions.value_counts()
+    total = len(positions)
+    return {pos: round(counts.get(pos, 0) / total * 100, 1) for pos in ALL_POSITIONS}
+
+
 def average_embeddings_by_champion(
     df: pd.DataFrame, embeddings: np.ndarray
 ) -> tuple[pd.DataFrame, np.ndarray]:
@@ -108,11 +118,20 @@ def average_embeddings_by_champion(
         .agg(
             champion_name=("champion_name", "first"),
             position=("position", lambda x: x.mode().iloc[0]),
+            position_pcts=("position", _position_percentages),
             embedding=("embedding", lambda x: np.mean(np.vstack(x.values), axis=0)),
         )
         .reset_index()
     )
     champion_avg_df["tags"] = champion_avg_df["champion_id"].apply(champion_id_to_tag)
+
+    # Expand position percentages into separate columns
+    for pos in ALL_POSITIONS:
+        col = f"pct_{pos}"
+        champion_avg_df[col] = champion_avg_df["position_pcts"].apply(
+            lambda d, p=pos: d[p]
+        )
+    champion_avg_df = champion_avg_df.drop(columns=["position_pcts"])
 
     champion_embeddings = np.vstack(champion_avg_df["embedding"].values)
     return champion_avg_df, champion_embeddings

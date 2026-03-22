@@ -101,7 +101,7 @@ champion2vec/
 
    Run hooks manually at any time:
    ```sh
-   pre-commit run --all-files
+   uvx pre-commit run --all-files
    ```
 
 ### Deactivating the Virtual Environment

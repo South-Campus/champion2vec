@@ -1,0 +1,9 @@
+batch_size: 64
+created_at: '2026-03-22T15:00:34.523585'
+db_name: all_regions_all_rows
+embedding_dim: 512
+model_name: bert_L8_H512_A8
+n_champions: 170
+pooling: max
+random_seed: 42
+row_limit: 100000
