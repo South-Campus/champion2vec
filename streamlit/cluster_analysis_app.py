@@ -197,18 +197,21 @@ def main():
 
     with st.sidebar:
         st.header("Settings")
-        if not embeddings_dict:
+        train_options = [k for k in embeddings_dict if not k.startswith("ds_test")]
+        test_options = [k for k in embeddings_dict if k.startswith("ds_test")]
+
+        if not train_options:
             st.warning(
                 "No precomputed embeddings found. Run `uv run pipelines/run_inference.py --config <config.yaml>` to generate embeddings."
             )
             embedding_name = None
         else:
-            embedding_name = st.selectbox("Embedding", list(embeddings_dict.keys()))
+            embedding_name = st.selectbox("Embedding", train_options)
 
         st.subheader("Holdout Test")
         test_embedding_name = st.selectbox(
             "Test embedding (optional)",
-            ["None"] + list(embeddings_dict.keys()),
+            ["None"] + test_options,
             key="test_embed",
         )
         if test_embedding_name == "None":
