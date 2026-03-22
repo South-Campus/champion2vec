@@ -23,3 +23,17 @@ CHAMPIONS_URL = (
     "https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/champion.json"
 )
 ITEM_URL = "https://ddragon.leagueoflegends.com/cdn/15.6.1/data/en_US/item.json"
+
+
+def main():
+    print("Directory Paths:")
+    print(f"Project Root: {PROJECT_ROOT}")
+    print(f"Artifacts Directory: {ARTIFACTS_DIR}")
+    print(f"Data Directory: {DATA_DIR}")
+    print(f"Model Directory: {MODEL_DIR}")
+    print(f"Dataset Name: {DATASET_NAME}")
+    print(f"Regions Pickle Path: {REGIONS_PKL_PATH}")
+
+
+if __name__ == "__main__":
+    main()

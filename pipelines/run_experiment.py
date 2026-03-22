@@ -94,6 +94,34 @@ def _log_training_summary(trainer: Trainer) -> None:
     logger.info("=" * 80)
 
 
+def _log_device_info() -> None:
+    """Log device, GPU, and CUDA information."""
+    if torch.cuda.is_available():
+        gpu_name = torch.cuda.get_device_name(0)
+        props = torch.cuda.get_device_properties(0)
+        total_mem = props.total_memory / (1024**3)
+        cuda_version = torch.version.cuda
+
+        allocated = torch.cuda.memory_allocated() / (1024**3)
+        reserved = torch.cuda.memory_reserved() / (1024**3)
+
+        logger.info("=" * 80)
+        logger.info("DEVICE INFORMATION")
+        logger.info("Device: CUDA")
+        logger.info(f"GPU: {gpu_name}")
+        logger.info(f"CUDA version (torch): {cuda_version}")
+        logger.info(f"GPU total memory: {total_mem:.2f} GB")
+        logger.info(f"GPU memory allocated: {allocated:.2f} GB")
+        logger.info(f"GPU memory reserved: {reserved:.2f} GB")
+        logger.info("=" * 80)
+
+    else:
+        logger.info("=" * 80)
+        logger.info("DEVICE INFORMATION")
+        logger.info("Device: CPU")
+        logger.info("=" * 80)
+
+
 # -------------------------
 # Collator (Longformer needs global attention mask)
 # -------------------------
@@ -498,6 +526,8 @@ def main():
     logger.info(f"Timestamp: {timestamp}")
     logger.info("=" * 80)
     logger.info("Input data configuration:\n%s", json.dumps(asdict(cfg.data), indent=2))
+
+    _log_device_info()
 
     run_one_experiment(cfg, training_args, resume_from_checkpoint)
 
