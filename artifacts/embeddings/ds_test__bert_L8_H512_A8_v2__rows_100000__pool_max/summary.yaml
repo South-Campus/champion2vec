@@ -1,0 +1,9 @@
+batch_size: 32
+created_at: '2026-03-22T19:08:22.979717'
+db_name: ds_test
+embedding_dim: 512
+model_name: bert_L8_H512_A8_v2
+n_champions: 15
+pooling: max
+random_seed: 42
+row_limit: 100000

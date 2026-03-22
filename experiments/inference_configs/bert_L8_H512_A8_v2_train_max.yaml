@@ -1,0 +1,6 @@
+db_name: ds_train
+model_name: bert_L8_H512_A8_v2
+row_limit: 100000
+pooling: max
+batch_size: 32
+random_seed: 42
