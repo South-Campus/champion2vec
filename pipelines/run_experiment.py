@@ -261,21 +261,6 @@ def build_tokenized_datasets(
 
 
 # -------------------------
-# Collation
-# -------------------------
-def build_collator(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
-    non_maskable_ids = get_non_maskable_token_ids(
-        tokenizer, get_grammar_config(cfg.data.grammar_version)
-    )
-    return SelectiveMLMCollator(
-        tokenizer=tokenizer,
-        mlm=True,
-        mlm_probability=cfg.pretrain.mlm_probability,
-        non_maskable_ids=non_maskable_ids,
-    )
-
-
-# -------------------------
 # Create Model with Pretraining Config
 # -------------------------
 def create_model(cfg: ExperimentConfig, tokenizer: PreTrainedTokenizerFast):
@@ -378,14 +363,20 @@ def run_one_experiment(
     )
 
     model = create_model(cfg, tok)
-    collator = build_collator(cfg, tok)
+    non_maskable_ids = get_non_maskable_token_ids(
+        tok, get_grammar_config(cfg.data.grammar_version)
+    )
+    collator = SelectiveMLMCollator(
+        tokenizer=tok,
+        mlm=True,
+        mlm_probability=cfg.pretrain.mlm_probability,
+        non_maskable_ids=non_maskable_ids,
+    )
 
     logger.info(f"Model config arguments: {model.config}")
     logger.info(
-        "Collator: %s | mlm_prob=%.2f | pad_multiple=%s",
-        type(collator).__name__,
+        "Collator: SelectiveMLMCollator | mlm_prob=%.2f",
         cfg.pretrain.mlm_probability,
-        getattr(collator, "pad_to_multiple_of", None),
     )
 
     trainer = train_with_configuration(

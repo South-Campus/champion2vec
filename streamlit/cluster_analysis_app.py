@@ -8,6 +8,7 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 import numpy as np
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 import yaml
 
@@ -204,6 +205,15 @@ def main():
         else:
             embedding_name = st.selectbox("Embedding", list(embeddings_dict.keys()))
 
+        st.subheader("Holdout Test")
+        test_embedding_name = st.selectbox(
+            "Test embedding (optional)",
+            ["None"] + list(embeddings_dict.keys()),
+            key="test_embed",
+        )
+        if test_embedding_name == "None":
+            test_embedding_name = None
+
         pca_n = st.slider("PCA components", 2, 512, 50)
         reduction_method = st.radio(
             "Dimensionality reduction", ["t-SNE", "UMAP"], horizontal=True
@@ -256,6 +266,45 @@ def main():
         result_df["x"] = reduction_out[:, 0].astype(np.float64)
         result_df["y"] = reduction_out[:, 1].astype(np.float64)
 
+        # Load test embeddings if selected
+        test_data = None
+        if test_embedding_name and test_embedding_name in embeddings_dict:
+            with st.spinner("Loading test embeddings…"):
+                test_df, test_embeds, _ = _load_embeddings(
+                    str(embeddings_dict[test_embedding_name])
+                )
+
+            # Run t-SNE/UMAP on combined train+test embeddings
+            combined_embeds = np.vstack([embeddings, test_embeds])
+            with st.spinner("Computing combined reduction for holdout plot…"):
+                if reduction_method == "UMAP":
+                    combined_reduction = apply_umap(
+                        combined_embeds, n_components=2, random_seed=SEED
+                    )
+                else:
+                    combined_reduction = apply_tsne(
+                        combined_embeds, n_components=2, random_seed=SEED
+                    )
+
+            n_train = len(embeddings)
+            base_test_cols = ["champion_id", "champion_name", "position", "tags"]
+            test_pct_cols = [c for c in test_df.columns if c.startswith("pct_")]
+            test_result_df = test_df[base_test_cols + test_pct_cols].copy()
+            test_result_df["x"] = combined_reduction[n_train:, 0].astype(np.float64)
+            test_result_df["y"] = combined_reduction[n_train:, 1].astype(np.float64)
+            test_result_df["split"] = "test"
+
+            train_combined_df = result_df.copy()
+            train_combined_df["x"] = combined_reduction[:n_train, 0].astype(np.float64)
+            train_combined_df["y"] = combined_reduction[:n_train, 1].astype(np.float64)
+            train_combined_df["split"] = "train"
+
+            test_data = dict(
+                train_df=train_combined_df,
+                test_df=test_result_df,
+                n_test=len(test_embeds),
+            )
+
         st.session_state["results"] = dict(
             df=result_df,
             metrics=metrics,
@@ -265,6 +314,7 @@ def main():
             pca_shape=pca_out.shape,
             reduction_method=reduction_method,
             summary=summary,
+            test_data=test_data,
         )
 
     # --- Display results ---
@@ -385,6 +435,109 @@ def main():
             ),
             use_container_width=False,
         )
+
+    # --- Holdout test visualization ---
+    test_data = res.get("test_data")
+    if test_data is not None:
+        st.subheader("Holdout Champion Evaluation")
+        st.info(
+            f"Train: {len(test_data['train_df'])} champions (dots) — "
+            f"Test: {test_data['n_test']} held-out champions (stars). "
+            f"Dimensionality reduction was computed on all champions jointly."
+        )
+
+        train_df = test_data["train_df"]
+        test_df = test_data["test_df"]
+
+        # Build a combined position color map
+        all_pos = sorted(
+            set(train_df["position"].unique()) | set(test_df["position"].unique())
+        )
+        palette = px.colors.qualitative.Bold
+        pos_colors = {pos: palette[i % len(palette)] for i, pos in enumerate(all_pos)}
+
+        fig = go.Figure()
+
+        # Train points — dots, semi-transparent (one legend entry per position)
+        for pos in all_pos:
+            subset = train_df[train_df["position"] == pos]
+            if subset.empty:
+                continue
+            fig.add_trace(
+                go.Scatter(
+                    x=subset["x"],
+                    y=subset["y"],
+                    mode="markers",
+                    name=pos,
+                    legendgroup=pos,
+                    marker=dict(
+                        size=9,
+                        opacity=0.5,
+                        color=pos_colors[pos],
+                        line=dict(width=0.5, color="white"),
+                    ),
+                    hovertext=subset["champion_name"],
+                    hoverinfo="text",
+                )
+            )
+
+        # Test points — stars, fully opaque, larger (same legend group, no extra entry)
+        for pos in all_pos:
+            subset = test_df[test_df["position"] == pos]
+            if subset.empty:
+                continue
+            fig.add_trace(
+                go.Scatter(
+                    x=subset["x"],
+                    y=subset["y"],
+                    mode="markers+text",
+                    name=pos,
+                    legendgroup=pos,
+                    showlegend=False,
+                    marker=dict(
+                        size=16,
+                        opacity=1.0,
+                        color=pos_colors[pos],
+                        symbol="star",
+                        line=dict(width=1, color="black"),
+                    ),
+                    text=subset["champion_name"],
+                    textposition="top center",
+                    textfont=dict(size=10, color="black"),
+                    hovertext=subset["champion_name"],
+                    hoverinfo="text",
+                )
+            )
+
+        fig.update_layout(
+            title=f"{method} — Train vs Holdout Champions (by position)",
+            width=1500,
+            height=950,
+            paper_bgcolor="white",
+            plot_bgcolor="white",
+            font=dict(color="black", family="Arial, sans-serif", size=13),
+            legend=dict(
+                bgcolor="rgba(255,255,255,0.9)",
+                bordercolor="rgba(0,0,0,0.25)",
+                borderwidth=1,
+                font=dict(color="black", size=13),
+            ),
+            xaxis=dict(
+                title=f"{method} 1",
+                showgrid=True,
+                gridcolor="rgba(0,0,0,0.10)",
+                griddash="dot",
+                zeroline=False,
+            ),
+            yaxis=dict(
+                title=f"{method} 2",
+                showgrid=True,
+                gridcolor="rgba(0,0,0,0.10)",
+                griddash="dot",
+                zeroline=False,
+            ),
+        )
+        st.plotly_chart(fig, use_container_width=False)
 
 
 if __name__ == "__main__":
