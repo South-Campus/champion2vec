@@ -1,0 +1,9 @@
+batch_size: 32
+created_at: '2026-03-22T20:16:19.433976'
+db_name: all_regions_all_rows
+embedding_dim: 256
+model_name: bert_L4_H256_A4
+n_champions: 170
+pooling: avg
+random_seed: 42
+row_limit: 100000
