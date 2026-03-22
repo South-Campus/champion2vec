@@ -39,7 +39,7 @@ How to run:
         uv run pipelines/run_experiment.py --config model.yaml
     4. 
 Example:
-    uv run pipelines/run_experiment.py --config bert_small.yaml
+    uv run pipelines/run_experiment.py --config bert_L4_H256_A4.yaml
 """
 
 logger = logging.getLogger(__name__)
@@ -508,7 +508,8 @@ def main():
     timestamp = time.strftime("%Y.%m.%d_%H-%M-%S", time.localtime())
 
     # Single log file for all text logs
-    log_filename = f"experiments/training_logs/{args.config}_{timestamp}.log"
+    config_name = args.config.replace(".yaml", "").replace(".yml", "")
+    log_filename = f"experiments/training_logs/{config_name}_{timestamp}.log"
 
     # Ensure parent directory exists
     os.makedirs("experiments/training_logs", exist_ok=True)

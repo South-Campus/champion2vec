@@ -6,14 +6,9 @@ __pycache__
 .vscode/
 *.egg-info
 .DS_Store
-experiments/training_logs/*
-!experiments/training_logs/.gitkeep
 build
-artifacts/runs/**/checkpoint-*/
-artifacts/runs/**/*.bin
-artifacts/runs/**/*.safetensors
-artifacts/runs/**/optimizer.pt
-artifacts/runs/**/training_args.bin
+artifacts/runs/*
+!artifacts/runs/.gitkeep
 notebooks/general.ipynb
 .ruff_cache
 .runpod/

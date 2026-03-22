@@ -1,0 +1,75 @@
+2026-03-22 12:39:11,381 ================================================================================
+2026-03-22 12:39:11,382 Starting experiment: bert_L2_H128_A2.yaml
+2026-03-22 12:39:11,382 Timestamp: 2026.03.22_12-39-11
+2026-03-22 12:39:11,382 ================================================================================
+2026-03-22 12:39:11,382 Input data configuration:
+{
+  "db_path": "data/test_region_americas_all_rows.duckdb",
+  "table": "player_text",
+  "grammar_version": "statediff_nostate_include_items",
+  "text_col": "text",
+  "test_size": 0.1,
+  "seed": 42
+}
+2026-03-22 12:39:11,382 ================================================================================
+2026-03-22 12:39:11,382 DEVICE INFORMATION
+2026-03-22 12:39:11,382 Device: CPU
+2026-03-22 12:39:11,382 ================================================================================
+2026-03-22 12:39:11,399 Loaded 1030 rows with grammar_version=statediff_nostate_include_items
+2026-03-22 12:39:11,400 Word-level tokenization is completed with vocab: vocab_statediff_nostate_include_items
+2026-03-22 12:39:11,698 max seq length for tokenized dataset: 768
+2026-03-22 12:39:11,698 Tokenized dataset sample sizes: train=927, eval=103
+2026-03-22 12:39:11,709 Model config arguments: BertConfig {
+  "attention_probs_dropout_prob": 0.1,
+  "classifier_dropout": null,
+  "hidden_act": "gelu",
+  "hidden_dropout_prob": 0.1,
+  "hidden_size": 128,
+  "initializer_range": 0.02,
+  "intermediate_size": 512,
+  "layer_norm_eps": 1e-12,
+  "max_position_embeddings": 768,
+  "model_type": "bert",
+  "num_attention_heads": 2,
+  "num_hidden_layers": 2,
+  "pad_token_id": 385,
+  "position_embedding_type": "absolute",
+  "transformers_version": "4.57.3",
+  "type_vocab_size": 1,
+  "use_cache": true,
+  "vocab_size": 388
+}
+
+2026-03-22 12:39:11,709 Collator: SelectiveMLMCollator | mlm_prob=0.15 | pad_multiple=None
+2026-03-22 12:39:25,269 loss=5.9337 | grad_norm=2.3516 | learning_rate=2.000000e-05 | epoch=1.0345
+2026-03-22 12:39:26,256 eval_loss=5.8651 | eval_accuracy=0.0054 | eval_perplexity=352.5528 | eval_runtime=0.9547 | eval_samples_per_second=107.8920 | eval_steps_per_second=13.6170 | epoch=1.0345
+2026-03-22 12:39:26,256 ================================================================================
+2026-03-22 12:39:26,256 EVALUATION RESULTS:
+2026-03-22 12:39:26,256   eval_loss: 5.8651
+2026-03-22 12:39:26,256   eval_accuracy: 0.0054
+2026-03-22 12:39:26,256   eval_perplexity: 352.5528
+2026-03-22 12:39:26,256   eval_runtime: 0.9547
+2026-03-22 12:39:26,256   eval_samples_per_second: 107.8920
+2026-03-22 12:39:26,256   eval_steps_per_second: 13.6170
+2026-03-22 12:39:26,256 ================================================================================
+2026-03-22 12:39:39,181 loss=5.7876 | grad_norm=1.8569 | learning_rate=2.000000e-05 | epoch=2.0690
+2026-03-22 12:39:39,912 eval_loss=5.7308 | eval_accuracy=0.0395 | eval_perplexity=308.8385 | eval_runtime=0.7027 | eval_samples_per_second=146.5690 | eval_steps_per_second=18.4990 | epoch=2.0690
+2026-03-22 12:39:39,913 ================================================================================
+2026-03-22 12:39:39,913 EVALUATION RESULTS:
+2026-03-22 12:39:39,913   eval_loss: 5.7308
+2026-03-22 12:39:39,913   eval_accuracy: 0.0395
+2026-03-22 12:39:39,913   eval_perplexity: 308.8385
+2026-03-22 12:39:39,913   eval_runtime: 0.7027
+2026-03-22 12:39:39,913   eval_samples_per_second: 146.5690
+2026-03-22 12:39:39,913   eval_steps_per_second: 18.4990
+2026-03-22 12:39:39,913 ================================================================================
+2026-03-22 12:39:50,072 train_runtime=38.0143 | train_samples_per_second=73.1570 | train_steps_per_second=2.2890 | total_flos=3125481223944.0000 | train_loss=5.7937 | epoch=3.0000
+2026-03-22 12:39:50,083 ================================================================================
+2026-03-22 12:39:50,083 TRAINING COMPLETED
+2026-03-22 12:39:50,083 Total training steps: 87
+2026-03-22 12:39:50,083 Best metric: 5.730788230895996
+2026-03-22 12:39:50,083 Best model checkpoint: ./artifacts/runs/bert_L2_H128_A2/checkpoint-60
+2026-03-22 12:39:50,083 ================================================================================
+2026-03-22 12:39:50,087 ================================================================================
+2026-03-22 12:39:50,087 Experiment completed successfully!
+2026-03-22 12:39:50,087 ================================================================================

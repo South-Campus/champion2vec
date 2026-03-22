@@ -1,0 +1,40 @@
+data:
+  db_path: data/test_region_americas_all_rows.duckdb
+  table: player_text
+  grammar_version: statediff_nostate_include_items
+  text_col: text
+  test_size: 0.1
+  seed: 42
+
+pretrain:
+  max_length: 768  
+  mlm_probability: 0.15
+
+model:
+  model_type: bert
+  hidden_size: 128
+  num_hidden_layers: 2 
+  num_attention_heads: 2
+  hidden_dropout_prob: 0.1
+
+train:
+  output_dir: ./artifacts/runs/bert_L2_H128_A2
+  overwrite_output_dir: false
+  num_train_epochs: 3  # 100 epochs in the paper, we change it for testing
+  per_device_train_batch_size: 8
+  per_device_eval_batch_size: 8
+  gradient_accumulation_steps: 4
+  eval_accumulation_steps: 4
+  # effective batch size for training is 16 if 1 device is used
+  learning_rate: 0.00002
+  weight_decay: 0.01
+  lr_scheduler_type: constant  
+  logging_steps: 30
+  save_strategy: steps
+  eval_steps: 30
+  save_steps: 30  
+  fp16: true  
+  eval_strategy: steps
+  load_best_model_at_end: trues
+  metric_for_best_model: eval_loss
+  group_by_length: true

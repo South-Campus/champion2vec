@@ -1,6 +1,6 @@
 db_name: test_region_americas_all_rows
-model_name: bert_small_len1024
+model_name: bert_L2_H128_A2
 row_limit: 10000
-pooling: max
+pooling: average
 batch_size: 16
 random_seed: 42

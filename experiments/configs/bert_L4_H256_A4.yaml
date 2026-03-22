@@ -18,7 +18,7 @@ model:
   hidden_dropout_prob: 0.1
 
 train:
-  output_dir: ./artifacts/runs/bert_medium_len768_run2
+  output_dir: ./artifacts/runs/bert_L4_H256_A4
   overwrite_output_dir: false
   num_train_epochs: 15   # 100 epochs in the paper, we change it for testing
   per_device_train_batch_size: 4
