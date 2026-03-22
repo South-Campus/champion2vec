@@ -138,7 +138,7 @@ Important note on dynamic padding:
 ## Running an Experiment
 
 ```bash
-uv run pipelines/run_experiment.py --config bert_small.yaml
+uv run pipelines/run_experiment.py --config bert_L4_H256_A4.yaml
 ```
 
 Config path resolution:
