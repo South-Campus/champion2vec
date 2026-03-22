@@ -254,4 +254,35 @@ uv run streamlit run streamlit/cluster_analysis_app.py
 
 ## Analysis Results
 
+We have analyzed the results for different model sizes and different dimension reduction methods. Here are some of the results with embeddings `ds_train__bert_L8_H512_A8_v2__rows_100000__pool_avg`, and holdout embeddings `ds_test__bert_L8_H512_A8_v2__rows_100000__pool_avg`. We use UMAP for visualization. These embedddings generate the highest clustering metric results as well.
 
+### Position-Based UMAP
+
+![UMAP positions by champion role](references/UMAP_positions.png)
+It is observed that the model differentiates between ADC, Support and Jungle roles clearly. However, the cluster with id 1 (green cluster below) consists of both some of the Top Lane champions and majority of the Mid Lane ones. We will look into why this is the case.
+
+![UMAP cluster ids](references/UMAP_clusters.png)
+
+
+### Tag-Based UMAP: Mage
+
+![UMAP visualization for mage-tagged champions](references/UMAP_tags_MAGE.png)
+It seems that although positions are different in cluster 1, this cluster mainly consists of Mage champions, and this is way embeddings are clustered together. Non-Mage Top Lane champions are separated from Mage ones and clustered in cluster id 1.
+
+Top Lane filtered visualization for this given below.
+
+![UMAP visualization for top lane champions with mage tags](references/UMAP_TOP_LANE_tags_MAGE.png)
+
+### Tag-Based UMAP: Fighter
+Jungle (cluster 4) and Top Lane (cluster 2) champions are clustered closely since majority of these champions are tagged as Fighter.
+![UMAP visualization for fighter-tagged champions](references/UMAP_tags_FIGTHER.png)
+
+### Jungle Subset: Mage Tags
+Other detail is the separation of Jungle cluster into two distinct parts. The reason behind this is simply the distribution of Mage champions inside this lane.
+
+![UMAP visualization for jungle champions with mage tags](references/UMAP_JUNGLE_tags_MAGE.png)
+
+### Holdout Champion Evaluation
+
+We see that vector embeddings created for champions unseen in training data are correctly placed close to the similar champions / same positions.
+![UMAP holdout evaluation for unseen champions](references/UMAP_HOLDOUT.png)
