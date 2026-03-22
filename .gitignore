@@ -6,11 +6,6 @@ __pycache__
 .vscode/
 *.egg-info
 .DS_Store
-<<<<<<< Updated upstream
-=======
-experiments/training_logs/*
-!experiments/training_logs/.gitkeep
->>>>>>> Stashed changes
 build
 artifacts/runs/*
 !artifacts/runs/.gitkeep
