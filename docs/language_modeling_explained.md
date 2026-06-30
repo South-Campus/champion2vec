@@ -8,7 +8,7 @@ This document reflects the current implementation in:
 
 ## Overview
 
-Champion2Vec trains masked language models (BERT or Longformer) from scratch on per-player event text.
+Champion2Vec trains a masked language model (BERT) from scratch on per-player event text.
 
 Pipeline:
 
@@ -57,15 +57,14 @@ Model is initialized from scratch via related Config.
 
 | Field | Description |
 |---|---|
-| `model_type` |  `bert` or `longformer`. |
-| `max_position_embeddings` | Size of the position-index embedding lookup. Equals to the seq. len for BERT and seq. len + 2 for longformer |
-| `hidden_size` | Sets the embedding dimension for encoder block.|
+| `model_type` | Always `bert` for current experiments. |
+| `hidden_size` | Sets the embedding dimension for each encoder block. |
 | `num_hidden_layers` | Sets the number of encoder layers. |
 | `num_attention_heads` | Sets the number of attention heads per encoder layer. |
-| `intermediate_size` | FFN dimension and it is computed as `hidden_size * 4` in code. |
-| `hidden_dropout_prob` | Sets hidden-state dropout for both BERT and Longformer configs. |
-| `attention_probs_dropout_prob` | Sets attention-probability dropout for the Longformer path only. |
-| `attention_window` | Provides the Longformer local attention window list (one value per layer). |
+| `hidden_dropout_prob` | Sets hidden-state dropout (default `0.1` in code when omitted). |
+
+`max_position_embeddings` is not a YAML field; `create_model()` sets it from `pretrain.max_length`.
+`intermediate_size` is computed in code as `hidden_size * 4`.
 
 
 ## 4) `train`

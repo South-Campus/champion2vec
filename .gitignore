@@ -13,3 +13,11 @@ notebooks/general.ipynb
 .ruff_cache
 .runpod/
 notebooks/testing.ipynb
+.claude/*
+
+# Report
+report.md
+report_response.md
+report_response_short.md
+comments_to_report.pdf
+REPO_SUMMARY.md

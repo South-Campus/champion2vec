@@ -1,0 +1,80 @@
+2026-06-30 20:12:52,345 ================================================================================
+2026-06-30 20:12:52,345 Starting experiment: bert_L2_H128_A2.yaml
+2026-06-30 20:12:52,345 Timestamp: 2026.06.30_20-12-52
+2026-06-30 20:12:52,345 ================================================================================
+2026-06-30 20:12:52,345 Input data configuration:
+{
+  "db_path": "data/test_region_americas_all_rows.duckdb",
+  "table": "player_text",
+  "grammar_version": "statediff_nostate_include_items",
+  "text_col": "text",
+  "test_size": 0.1,
+  "seed": 42
+}
+2026-06-30 20:12:52,347 ================================================================================
+2026-06-30 20:12:52,347 DEVICE INFORMATION
+2026-06-30 20:12:52,347 Device: CUDA
+2026-06-30 20:12:52,347 GPU: NVIDIA GeForce RTX 3070
+2026-06-30 20:12:52,347 CUDA version (torch): 13.0
+2026-06-30 20:12:52,347 GPU total memory: 8.00 GB
+2026-06-30 20:12:52,347 GPU memory allocated: 0.00 GB
+2026-06-30 20:12:52,347 GPU memory reserved: 0.00 GB
+2026-06-30 20:12:52,347 ================================================================================
+2026-06-30 20:12:52,368 Loaded 1030 rows with grammar_version=statediff_nostate_include_items
+2026-06-30 20:12:52,370 Word-level tokenization is completed with vocab: vocab_statediff_nostate_include_items
+2026-06-30 20:12:52,714 max seq length for tokenized dataset: 768
+2026-06-30 20:12:52,714 Tokenized dataset sample sizes: train=920, eval=110
+2026-06-30 20:12:52,722 Model config arguments: BertConfig {
+  "attention_probs_dropout_prob": 0.1,
+  "classifier_dropout": null,
+  "hidden_act": "gelu",
+  "hidden_dropout_prob": 0.1,
+  "hidden_size": 128,
+  "initializer_range": 0.02,
+  "intermediate_size": 512,
+  "layer_norm_eps": 1e-12,
+  "max_position_embeddings": 768,
+  "model_type": "bert",
+  "num_attention_heads": 2,
+  "num_hidden_layers": 2,
+  "pad_token_id": 385,
+  "position_embedding_type": "absolute",
+  "transformers_version": "4.57.3",
+  "type_vocab_size": 1,
+  "use_cache": true,
+  "vocab_size": 388
+}
+
+2026-06-30 20:12:52,722 Collator: SelectiveMLMCollator | mlm_prob=0.15
+2026-06-30 20:13:46,841 loss=5.9042 | grad_norm=1.6925 | learning_rate=2.000000e-05 | epoch=1.0348
+2026-06-30 20:14:13,060 eval_loss=5.8463 | eval_accuracy=0.0102 | eval_perplexity=346.4512 | eval_runtime=26.1758 | eval_samples_per_second=4.2020 | eval_steps_per_second=0.5350 | epoch=1.0348
+2026-06-30 20:14:13,060 ================================================================================
+2026-06-30 20:14:13,060 EVALUATION RESULTS:
+2026-06-30 20:14:13,060   eval_loss: 5.8463
+2026-06-30 20:14:13,060   eval_accuracy: 0.0102
+2026-06-30 20:14:13,060   eval_perplexity: 346.4512
+2026-06-30 20:14:13,060   eval_runtime: 26.1758
+2026-06-30 20:14:13,060   eval_samples_per_second: 4.2020
+2026-06-30 20:14:13,060   eval_steps_per_second: 0.5350
+2026-06-30 20:14:13,060 ================================================================================
+2026-06-30 20:14:40,849 loss=5.7776 | grad_norm=1.6828 | learning_rate=2.000000e-05 | epoch=2.0696
+2026-06-30 20:15:08,746 eval_loss=5.7225 | eval_accuracy=0.0324 | eval_perplexity=306.3086 | eval_runtime=27.8505 | eval_samples_per_second=3.9500 | eval_steps_per_second=0.5030 | epoch=2.0696
+2026-06-30 20:15:08,747 ================================================================================
+2026-06-30 20:15:08,747 EVALUATION RESULTS:
+2026-06-30 20:15:08,747   eval_loss: 5.7225
+2026-06-30 20:15:08,747   eval_accuracy: 0.0324
+2026-06-30 20:15:08,747   eval_perplexity: 306.3086
+2026-06-30 20:15:08,747   eval_runtime: 27.8505
+2026-06-30 20:15:08,747   eval_samples_per_second: 3.9500
+2026-06-30 20:15:08,747   eval_steps_per_second: 0.5030
+2026-06-30 20:15:08,747 ================================================================================
+2026-06-30 20:15:11,522 train_runtime=138.3373 | train_samples_per_second=19.9510 | train_steps_per_second=0.6290 | total_flos=3098152676736.0000 | train_loss=5.7831 | epoch=3.0000
+2026-06-30 20:15:11,536 ================================================================================
+2026-06-30 20:15:11,536 TRAINING COMPLETED
+2026-06-30 20:15:11,536 Total training steps: 87
+2026-06-30 20:15:11,536 Best metric: 5.7225470542907715
+2026-06-30 20:15:11,536 Best model checkpoint: ./artifacts/runs/bert_L2_H128_A2\checkpoint-60
+2026-06-30 20:15:11,536 ================================================================================
+2026-06-30 20:15:11,541 ================================================================================
+2026-06-30 20:15:11,542 Experiment completed successfully!
+2026-06-30 20:15:11,542 ================================================================================

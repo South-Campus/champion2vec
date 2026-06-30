@@ -22,6 +22,12 @@ def isolated_regions_cache(tmp_path, monkeypatch):
         (13000.0, 500.0, "BOT"),
         (4250.0, 4750.0, "BLUE_MID"),
         (10250.0, 10250.0, "RED_MID"),
+        (3750.0, 11750.0, "RIVER_TOP"),
+        (11750.0, 2250.0, "RIVER_BOT"),
+        (3250.0, 6250.0, "BLUE_JUNGLE_TOP"),
+        (6250.0, 2250.0, "BLUE_JUNGLE_BOT"),
+        (7750.0, 10750.0, "RED_JUNGLE_TOP"),
+        (10750.0, 8250.0, "RED_JUNGLE_BOT"),
     ],
 )
 def test_position_to_region_with_real_coordinates(

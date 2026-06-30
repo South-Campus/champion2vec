@@ -415,10 +415,9 @@ def tokens_from_binning(bins, bin_fn, include_zero=False):
     return tokens
 
 
-from champion2vec.utils import item_ids, champion_ids
-
-
-def build_vocab(grammar_config, items=item_ids, champions=champion_ids):
+def build_vocab(grammar_config, items=None, champions=None):
+    # items=None / champions=None means: skip that token family entirely.
+    # Callers that want the full set must pass get_item_ids() / get_champion_ids() explicitly.
     SPECIAL_TOKENS = ["[PAD]", "[UNK]", "[MASK]", "[CLS]", "[SEP]"]
     tokens = set(SPECIAL_TOKENS)
 

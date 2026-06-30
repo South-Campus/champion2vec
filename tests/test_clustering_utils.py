@@ -43,7 +43,7 @@ def test_attention_average_pool_ignores_padding_and_treats_mask_two_as_valid():
         [
             # Case 1: one padding token
             [[2.0, 10.0], [4.0, 6.0], [100.0, 100.0]],
-            # Case 2: Longformer-style mask value 2 should be valid
+            # Case 2: mask value 2 should be treated as valid
             [[1.0, 1.0], [5.0, 9.0], [3.0, 3.0]],
             # Case 3: all padding tokens -> clamped divisor, output zeros
             [[7.0, 7.0], [8.0, 8.0], [9.0, 9.0]],

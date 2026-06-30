@@ -42,7 +42,7 @@ train:
   logging_steps: 30
 
   fp16: true  
-  load_best_model_at_end: trues
+  load_best_model_at_end: true
   metric_for_best_model: eval_loss
   
   group_by_length: true

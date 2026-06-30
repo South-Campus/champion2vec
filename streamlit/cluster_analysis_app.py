@@ -341,17 +341,17 @@ def main():
                 "ari": "{:.2f}",
             }
         ),
-        use_container_width=True,
+        width="stretch",
     )
     contingency_table = res.get("contingency_table")
     if isinstance(contingency_table, pd.DataFrame):
         st.subheader("Cluster × Position Contingency Table")
-        st.dataframe(contingency_table, use_container_width=True)
+        st.dataframe(contingency_table, width="stretch")
     st.markdown(
         """
         **Metric Guide**
 
-        - **`best_mapped_accuracy`** ∈ [0, 1]: Finds the optimal one-to-one assignment between predicted clusters and true positions using the Hungarian algorithm, then reports accuracy. 
+        - **`best_mapped_accuracy`** ∈ [0, 1]: Finds the optimal one-to-one assignment between predicted clusters and true positions via exhaustive permutation over cluster labels (feasible because GMM uses five components), then reports accuracy.
           Avoids penalizing arbitrary cluster numbering (e.g., cluster 0 vs cluster 5 for the same position). 
           Higher is better; 1.0 means perfect cluster-to-position alignment.
 
@@ -375,7 +375,7 @@ def main():
                 x_label=f"{method} 1",
                 y_label=f"{method} 2",
             ),
-            use_container_width=False,
+            width="content",
         )
 
     # --- Filter by position, color by tag ---
@@ -436,7 +436,7 @@ def main():
                 x_label=f"{method} 1",
                 y_label=f"{method} 2",
             ),
-            use_container_width=False,
+            width="content",
         )
 
     # --- Holdout test visualization ---
@@ -540,7 +540,7 @@ def main():
                 zeroline=False,
             ),
         )
-        st.plotly_chart(fig, use_container_width=False)
+        st.plotly_chart(fig, width="content")
 
 
 if __name__ == "__main__":
