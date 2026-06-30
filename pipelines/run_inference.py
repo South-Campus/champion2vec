@@ -39,15 +39,18 @@ TABLE = "player_text"
 
 
 def load_data(db_path: Path, row_limit: int, random_seed: int) -> pd.DataFrame:
+    # DuckDB's USING SAMPLE clause does not accept parameter placeholders for
+    # row count or seed; inline them after coercing to int (safe — no injection).
+    row_limit = int(row_limit)
+    random_seed = int(random_seed)
     con = duckdb.connect(str(db_path), read_only=True)
     df = con.execute(
         f"""
         SELECT match_id, participant_id, header, text
         FROM {TABLE}
         WHERE LENGTH(text) > 0
-        USING SAMPLE ? ROWS (reservoir, ?)
-        """,
-        [row_limit, random_seed],
+        USING SAMPLE {row_limit} ROWS (reservoir, {random_seed})
+        """
     ).df()
     con.close()
 
