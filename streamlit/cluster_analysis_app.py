@@ -351,7 +351,7 @@ def main():
         """
         **Metric Guide**
 
-        - **`best_mapped_accuracy`** ∈ [0, 1]: Finds the optimal one-to-one assignment between predicted clusters and true positions using the Hungarian algorithm, then reports accuracy. 
+        - **`best_mapped_accuracy`** ∈ [0, 1]: Finds the optimal one-to-one assignment between predicted clusters and true positions via exhaustive permutation over cluster labels (feasible because GMM uses five components), then reports accuracy.
           Avoids penalizing arbitrary cluster numbering (e.g., cluster 0 vs cluster 5 for the same position). 
           Higher is better; 1.0 means perfect cluster-to-position alignment.
 

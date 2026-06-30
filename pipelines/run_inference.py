@@ -38,11 +38,16 @@ EMBEDDINGS_DIR = ARTIFACTS_DIR / "embeddings"
 TABLE = "player_text"
 
 
-def load_data(db_path: Path, row_limit: int) -> pd.DataFrame:
+def load_data(db_path: Path, row_limit: int, random_seed: int) -> pd.DataFrame:
     con = duckdb.connect(str(db_path), read_only=True)
     df = con.execute(
-        f"SELECT match_id, participant_id, header, text FROM {TABLE} LIMIT ?",
-        [row_limit],
+        f"""
+        SELECT match_id, participant_id, header, text
+        FROM {TABLE}
+        WHERE LENGTH(text) > 0
+        USING SAMPLE ? ROWS (reservoir, ?)
+        """,
+        [row_limit, random_seed],
     ).df()
     con.close()
 
@@ -182,7 +187,7 @@ def run_inference(cfg, output_name: str) -> Path:
     print(f"Pooling: {cfg.pooling}")
 
     print("\nLoading data...")
-    df = load_data(db_path, cfg.row_limit)
+    df = load_data(db_path, cfg.row_limit, cfg.random_seed)
     print(f"Loaded {len(df)} rows")
 
     device = torch.device(

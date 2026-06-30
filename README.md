@@ -1,6 +1,6 @@
 # 🎯 Champion2Vec
 
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.14+-blue.svg)](https://www.python.org/)
 [![HuggingFace](https://img.shields.io/badge/🤗-Dataset-orange.svg)](https://huggingface.co/datasets/gptilt/lol-ultimate-events-challenger-10m)
 
 **Applied Deep Learning Project**
@@ -141,10 +141,7 @@ The repository supports two ways of working. For a deeper understanding of the d
 
    Our main aim is to understand if these embeddings are repsentative of roles and tags, meaning that BERT essentially got the grasp of a champion's role in the game looking at the events sequence they created.
 
-   Note: Longformer was initially considered for longer
-   sequences and it is used in the original paper as well, but BERT was chosen since the final
-   sequence length (768 tokens) is well within BERT's
-   capabilities.
+   Note: Longformer was considered for longer sequences (as in player2vec) but BERT was chosen because our 768-token sequences fit within BERT's limit.
 
 
 ## Methodology (Workflow)

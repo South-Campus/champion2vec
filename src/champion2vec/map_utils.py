@@ -65,8 +65,8 @@ ALL_REGION_TOKENS = (
     }
 )
 
-TOP_RIVER_BOX = {"x_min": 0, "x_max": 29, "y_min": 0, "y_max": 29}
-BOT_RIVER_BOX = {"x_min": 0, "x_max": 29, "y_min": 0, "y_max": 29}
+TOP_RIVER_BOX = {"x_min": 0, "x_max": 29, "y_min": 15, "y_max": 29}
+BOT_RIVER_BOX = {"x_min": 0, "x_max": 29, "y_min": 0, "y_max": 14}
 
 RIVER_BAND_WIDTH = 2
 MID_BAND_WIDTH = 2

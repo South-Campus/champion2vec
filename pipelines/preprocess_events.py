@@ -1,7 +1,6 @@
 import argparse
 import json
 import os
-import random
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import duckdb
@@ -26,10 +25,6 @@ GRAMMAR_CONFIG = (
     e2t.GRAMMAR_V4
 )  # currently used one, this will be manual versioning for now.
 GRAMMAR_NAME = GRAMMAR_CONFIG.name
-
-N_MATCHES = 10000  # number of matches to process
-RANDOM_SAMPLE = False  # deterministic vs random sampling
-RANDOM_SEED = 42
 
 
 def process_match(db_path_str, match_id):
@@ -142,18 +137,10 @@ def main():
 
     print(f"Found {len(match_ids)} matches (15 to 60 min).")
 
-    # -------------------------------------------------
-    # Optional: Sample matches
-    # -------------------------------------------------
-
-    if RANDOM_SAMPLE:
-        random.seed(RANDOM_SEED)
-        selected_match_ids = random.sample(match_ids, min(N_MATCHES, len(match_ids)))
-    else:
-        selected_match_ids = match_ids[:N_MATCHES]
+    selected_match_ids = match_ids
 
     print(
-        f"Processing {len(selected_match_ids)} matches with {args.workers} workers..."
+        f"Processing all {len(selected_match_ids)} matches (duration 15–60 min) with {args.workers} workers..."
     )
 
     # -------------------------------------------------

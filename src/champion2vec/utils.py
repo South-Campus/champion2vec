@@ -1,3 +1,5 @@
+import functools
+
 import requests
 import champion2vec.constants as consts
 
@@ -84,13 +86,18 @@ def stream_to_duckdb(
     return db_path
 
 
-# Load Champion and Item Data
+@functools.lru_cache(maxsize=1)
+def _item_data() -> dict:
+    return requests.get(consts.ITEM_URL).json()["data"]
 
-item_data = requests.get(consts.ITEM_URL).json()["data"]  # dict of items
-item_ids = {i for i in item_data.keys()}
+
+@functools.lru_cache(maxsize=1)
+def _champion_data() -> dict:
+    return requests.get(consts.CHAMPIONS_URL).json()["data"]
 
 
 def item_id_to_name(item_id):
+    item_data = _item_data()
     item_id = str(item_id)
     if item_id in item_data:
         return item_data[item_id]["name"]
@@ -98,17 +105,15 @@ def item_id_to_name(item_id):
 
 
 def item_name_to_id(item_name):
+    item_data = _item_data()
     for id_, item in item_data.items():
         if item["name"].lower() == item_name.lower():
             return int(id_)
     return -1
 
 
-champion_data = requests.get(consts.CHAMPIONS_URL).json()["data"]  # dict of champions
-champion_ids = {c["key"] for c in champion_data.values()}
-
-
 def champion_name_to_id(champion_name):
+    champion_data = _champion_data()
     for champ_name, champ_info in champion_data.items():
         if champ_name.lower() == champion_name.lower():
             return int(champ_info["key"])
@@ -116,19 +121,30 @@ def champion_name_to_id(champion_name):
 
 
 def champion_id_to_name(champion_id):
+    champion_data = _champion_data()
     for champ_name, champ_info in champion_data.items():
         if int(champ_info["key"]) == champion_id:
             return champ_name
     return "UNKNOWN CHAMPION"
 
 
+def get_item_ids() -> set:
+    return set(_item_data().keys())
+
+
+def get_champion_ids() -> set:
+    champion_data = _champion_data()
+    return {c["key"] for c in champion_data.values()}
+
+
 def champion_id_to_tag(champion_id: int) -> list[str]:
     """Return champion tags for a champion ID, or an empty list when missing."""
     try:
         champion_id = int(champion_id)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return []
 
+    champion_data = _champion_data()
     for champ_info in champion_data.values():
         if int(champ_info["key"]) == champion_id:
             tags = champ_info.get("tags", [])

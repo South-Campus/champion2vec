@@ -30,8 +30,6 @@ class ModelConfig:
     hidden_size: int
     num_attention_heads: int
     hidden_dropout_prob: Optional[float] = None
-    attention_probs_dropout_prob: Optional[float] = None
-    attention_window: Optional[list[int]] = None
 
 
 @dataclass

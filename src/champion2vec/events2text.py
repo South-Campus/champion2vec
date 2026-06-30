@@ -415,10 +415,14 @@ def tokens_from_binning(bins, bin_fn, include_zero=False):
     return tokens
 
 
-from champion2vec.utils import item_ids, champion_ids
+from champion2vec.utils import get_champion_ids, get_item_ids
 
 
-def build_vocab(grammar_config, items=item_ids, champions=champion_ids):
+def build_vocab(grammar_config, items=None, champions=None):
+    if items is None:
+        items = get_item_ids()
+    if champions is None:
+        champions = get_champion_ids()
     SPECIAL_TOKENS = ["[PAD]", "[UNK]", "[MASK]", "[CLS]", "[SEP]"]
     tokens = set(SPECIAL_TOKENS)
 
